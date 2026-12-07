@@ -636,7 +636,7 @@
 
                     <div class="tarjeta">
                         <h2>🔄 Sincronización del Plan Maestro</h2>
-                        <p style="font-size:12px; color:var(--texto-secundario); margin-top:-6px;">Actualiza todas las sesiones al Plan Maestro Definitivo (con el Jueves Unificado mañana/tarde, Biserie 8A/8B y Activación desglosada).</p>
+                        <p style="font-size:12px; color:var(--texto-secundario); margin-top:-6px;">Actualiza todas las sesiones al Plan Maestro de Pretemporada (sesiones unificadas, ciclismo Z2 y sábado Pull 1 / Campo 1).</p>
                         <button class="btn-principal btn-secundario" onclick="restaurarPlanMaestroDefinitivo()">🧹 Actualizar / Restaurar Plan Maestro</button>
                     </div>
                 </div>
@@ -778,7 +778,24 @@
                         <canvas id="chartVolumen"></canvas>
                     </div>
                 </div>
+                <div class="tarjeta">
+                    <h2>⚖️ Evolución de Peso Corporal</h2>
+                    <p id="uiResumenPeso" style="font-size: 12px; color: var(--texto-secundario); margin-top: -8px;">Cada vez que guardás tu peso en el perfil se registra automáticamente en el historial.</p>
+                    <div class="grafico-contenedor">
+                        <canvas id="chartPeso"></canvas>
+                    </div>
+                </div>
 
+                <div class="tarjeta">
+                    <h2>📈 Progresión por Ejercicio (1RM Estimado)</h2>
+                    <p id="uiResumenPR" style="font-size: 12px; color: var(--texto-secundario); margin-top: -8px;">Registrá sesiones de fuerza para ver tu curva de progreso y récord personal.</p>
+                    <select id="selectorEjercicioProgresion" onchange="renderizarGraficoProgresion()" style="margin-bottom: 6px;">
+                        <option value="">-- Aún sin registros de ejercicios --</option>
+                    </select>
+                    <div class="grafico-contenedor">
+                        <canvas id="chartProgresion"></canvas>
+                    </div>
+                </div>
                 <button class="btn-principal btn-peligro" style="background: transparent; border: 1px solid var(--peligro); box-shadow: none; margin-top: 10px;" onclick="cerrarSesion()">🚪 Cerrar Sesión</button>
             </div>
 
@@ -871,7 +888,14 @@
                     <button id="btnAccionPrincipal" class="btn-principal" onclick="manejarBotonPrincipal()">
                         ✔️ Completar Serie 1
                     </button>
-                    
+                    <div style="display: flex; gap: 10px; margin-top: 10px;">
+                        <button class="btn-principal btn-secundario" style="flex: 1; padding: 12px; font-size: 13px;" onclick="retrocederPasoEntrenamiento()">
+                            ⬅ Anterior
+                        </button>
+                        <button class="btn-principal btn-secundario" style="flex: 1; padding: 12px; font-size: 13px;" onclick="saltarEjercicioActual()">
+                            Saltar Ej. ⏭
+                        </button>
+                    </div>
                     <button class="btn-principal btn-peligro" style="margin-top: 16px; background: transparent; border: 1px solid var(--peligro); box-shadow: none; padding: 13px;" onclick="cancelarRutina()">
                         ⏹ Cancelar Entrenamiento
                     </button>
@@ -997,7 +1021,10 @@
                         <button class="btn-emoji" onclick="guardarFatigaYFinalizar('😐 Sólido')" title="Normal / Sólido">😐</button>
                         <button class="btn-emoji" onclick="guardarFatigaYFinalizar('🦍 Modo Bestia')" title="Modo Bestia">🦍</button>
                     </div>
-                    
+                    <div id="contenedorMetricaExtra" class="oculto" style="text-align: left; margin-bottom: 10px;">
+                        <label id="lblMetricaExtra" class="label-mini" style="color: var(--cian);">📈 Métrica de Sesión (Opcional)</label>
+                        <input type="text" id="inputMetricaExtra" placeholder="Ej: 26 km • 27 km/h" style="margin-bottom: 0; font-size: 13px;">
+                    </div>
                     <textarea id="inputNotasRutina" placeholder="Notas (Opcional). Ej: Excelente congestión en biserie de gemelos y tibiales..." style="font-size: 13px;"></textarea>
                 </div>
             </div>
@@ -1039,264 +1066,206 @@
         const auth = getAuth(app);
         const db = getFirestore(app);
 
-        const VERSION_PLAN_MAESTRO = "2026_PRO_V7_VIERNES_UNIFICADO";
-        const STORAGE_KEY_SESION = "gym_pro_sesion_activa_v7";
+        const VERSION_PLAN_MAESTRO = "2026_PRO_V8_PRETEMPORADA_UNIFICADA";
+        const STORAGE_KEY_SESION = "gym_pro_sesion_activa_v8";
 
-        // Lista de claves obsoletas o que ahora fueron fusionadas en sesiones unificadas
         const CLAVES_OBSOLETAS = [
-            "push_1_1", "push_1_2", "pull_1", "legs", "legs_1",
-            "cadena_anterior", "cadena_posterior", "pantorrillas", "core_1",
-            "legs_2", "hombros_2", "movilidad_2", "campo_2",
-            "pull_2", "core_c"
+        "push_1_1", "push_1_2", "pull_1", "legs", "legs_1",
+        "cadena_anterior", "cadena_posterior", "pantorrillas", "core_1",
+        "legs_2", "hombros_2", "movilidad_2", "campo_2",
+        "pull_2", "core_c",
+        // Claves de la V7 que ahora pasan a sesiones unificadas
+        "pull_a", "core_a", "campo_3", "legs_a", "hombros_1", "movilidad_1",
+        "campo_1", "push_1", "core_b", "caminata_larga", "movilidad_profunda",
+        "caminata_moderada", "partido_futbol", "push_2", "caminata_regenerativa",
+        "caminata_post"
         ];
 
         // =========================================================================
         // PLANIFICACIÓN MAESTRA DEFINITIVA (CON JUEVES MAÑANA Y TARDE UNIFICADOS)
         // =========================================================================
         const RUTINAS_DEFAULT = {
-            // --- LUNES ---
-            "pull_a": {
-                nombre: "Pull A: Espalda (Densidad) y Bíceps",
-                turno: "manana", categoria: "fuerza", infoExtra: "Lunes Mañana (Casa) • 6 ejercicios",
-                ejercicios: [
-                    { nombre: "Remo con Barra", series: 4, reps: 12, peso: 30, unidad: "kg", descanso: 120, descansoEjercicio: 180, tipo: "compuesto" },
-                    { nombre: "Jalón al Pecho (Supino)", series: 4, reps: 12, peso: 6, unidad: "discos", descanso: 120, descansoEjercicio: 180, tipo: "compuesto" },
-                    { nombre: "Remo Polea Baja", series: 3, reps: 12, peso: 6, unidad: "discos", descanso: 90, descansoEjercicio: 150, tipo: "compuesto" },
-                    { nombre: "Curl Predicador (Banco inclinado)", series: 3, reps: 12, peso: 7, unidad: "kg", descanso: 90, descansoEjercicio: 150, tipo: "aislado" },
-                    { nombre: "Curl Martillo", series: 3, reps: 12, peso: 9, unidad: "kg", descanso: 90, descansoEjercicio: 150, tipo: "aislado" },
-                    { nombre: "Flexión de Muñeca", series: 3, reps: 20, peso: 20, unidad: "kg", descanso: 75, descansoEjercicio: 120, tipo: "aislado" }
-                ]
-            },
-            "core_a": {
-                nombre: "Core A: Anti-Extensión Abdominal",
-                turno: "manana", categoria: "core", infoExtra: "Lunes Mañana (Casa) • Al finalizar Pull A",
-                ejercicios: [
-                    { nombre: "Rueda Abdominal", series: 3, reps: 12, peso: 0, unidad: "kg", descanso: 60, descansoEjercicio: 90, tipo: "movilidad" },
-                    { nombre: "Plancha Abdominal RKC", series: 3, reps: 30, peso: 30, unidad: "seg", descanso: 60, descansoEjercicio: 60, tipo: "movilidad" }
-                ]
-            },
-            "campo_3": {
-                nombre: "Campo 3: HIIT Intermitente + Técnica (30x20m)",
-                turno: "tarde", categoria: "campo", infoExtra: "Lunes Tarde (Quinta 30x20m) • Zapatillas + Botines",
-                ejercicios: [
-                    { nombre: "Entrada en Calor RAMP (Carril 20m: Skipping y Movilidad)", series: 1, reps: 8, peso: 8, unidad: "min", descanso: 0, descansoEjercicio: 90, tipo: "campo" },
-                    { nombre: "HIIT 15s x 15s (Circuito Perimetral Interno 26x16m: ~70m en 15s)", series: 2, reps: 16, peso: 70, unidad: "m", descanso: 240, descansoEjercicio: 150, tipo: "campo" },
-                    { nombre: "Técnica Ahogada con Pelota y Rebote en Pared (Cuadrado 8x8m)", series: 2, reps: 5, peso: 5, unidad: "min", descanso: 60, descansoEjercicio: 90, tipo: "campo" }
-                ]
-            },
+    // --- LUNES ---
+    "lunes_manana": {
+        nombre: "Lunes Mañana: Legs 2 (Posterior + Biserie) + Core A",
+        turno: "manana", categoria: "fuerza", infoExtra: "Lunes Mañana (Casa) • Cadena Posterior + Core Anti-Extensión",
+        ejercicios: [
+            { nombre: "Movilidad de Aductores en cuadrupedia (Adductor Rockbacks)", series: 3, reps: 10, peso: 10, unidad: "reps", descanso: 30, descansoEjercicio: 60, tipo: "movilidad" },
+            { nombre: "Peso Muerto Rumano (Barra)", series: 4, reps: 8, peso: 32, unidad: "kg", descanso: 150, descansoEjercicio: 180, tipo: "compuesto" },
+            { nombre: "Hip Thrust", series: 3, reps: 10, peso: 30, unidad: "kg", descanso: 150, descansoEjercicio: 180, tipo: "compuesto" },
+            { nombre: "Curl Femoral de pie", series: 3, reps: 12, peso: 1.2, unidad: "discos", descanso: 90, descansoEjercicio: 150, tipo: "aislado" },
+            { nombre: "8A. Elevaciones de Talones sentado (Superserie)", series: 4, reps: 15, peso: 30, unidad: "kg", descanso: 0, descansoEjercicio: 0, tipo: "aislado", biserieRole: "A" },
+            { nombre: "8B. Flexión Dorsal (Banda o Mancuerna en los pies)", series: 4, reps: 20, peso: 0, unidad: "reps", descanso: 75, descansoEjercicio: 120, tipo: "aislado", biserieRole: "B" },
+            { nombre: "Rueda Abdominal", series: 3, reps: 12, peso: 0, unidad: "kg", descanso: 60, descansoEjercicio: 90, tipo: "movilidad" },
+            { nombre: "Plancha Abdominal RKC", series: 3, reps: 30, peso: 30, unidad: "seg", descanso: 60, descansoEjercicio: 60, tipo: "movilidad" }
+        ]
+    },
+    "lunes_tarde": {
+        nombre: "Lunes Tarde: Campo 3 (HIIT + Técnica) + Caminata LISS 20m",
+        turno: "tarde", categoria: "campo", infoExtra: "Lunes Tarde (Quinta 30x20m) • Motor Intermitente + LISS",
+        ejercicios: [
+            { nombre: "Entrada en Calor RAMP (Carril 20m: Skipping y Movilidad)", series: 1, reps: 8, peso: 8, unidad: "min", descanso: 0, descansoEjercicio: 90, tipo: "campo" },
+            { nombre: "HIIT 15s x 15s (Circuito Perimetral Interno 26x16m: ~70m en 15s)", series: 2, reps: 16, peso: 70, unidad: "m", descanso: 240, descansoEjercicio: 150, tipo: "campo" },
+            { nombre: "Técnica Ahogada con Pelota y Rebote en Pared (Cuadrado 8x8m)", series: 2, reps: 5, peso: 5, unidad: "min", descanso: 60, descansoEjercicio: 90, tipo: "campo" },
+            { nombre: "Caminata LISS Post-Campo (20 min - Cuenta Regresiva)", series: 1, reps: 20, peso: 20, unidad: "min", descanso: 0, descansoEjercicio: 0, tipo: "campo" }
+        ]
+    },
 
-            // --- MARTES ---
-            "legs_a": {
-                nombre: "Legs A: Fuerza Dominante de Rodilla",
-                turno: "manana", categoria: "fuerza", infoExtra: "Martes Mañana (Casa) • RIR 2 (Subida explosiva)",
-                ejercicios: [
-                    { nombre: "Sentadilla Barra (Trasera)", series: 4, reps: 8, peso: 36, unidad: "kg", descanso: 150, descansoEjercicio: 180, tipo: "compuesto", pausaActiva: "Movilidad de Psoas en Caballero: 3 x 30 s por pierna con retroversión pélvica." },
-                    { nombre: "Sentadilla Búlgara", series: 3, reps: 10, peso: 10, unidad: "kg", descanso: 90, descansoEjercicio: 150, tipo: "compuesto" },
-                    { nombre: "Extensión de Cuádriceps", series: 3, reps: 12, peso: 4, unidad: "discos", descanso: 90, descansoEjercicio: 150, tipo: "aislado" },
-                    { nombre: "Elevaciones de Talones (Barra)", series: 4, reps: 15, peso: 30, unidad: "kg", descanso: 75, descansoEjercicio: 120, tipo: "aislado" }
-                ]
-            },
-            "hombros_1": {
-                nombre: "Hombros 1: Sándwich Lateral y Posterior",
-                turno: "manana", categoria: "fuerza", infoExtra: "Martes Mañana (Casa) • Inmediatamente tras Legs A",
-                ejercicios: [
-                    { nombre: "Remo Vertical en Polea Baja", series: 3, reps: 15, peso: 2, unidad: "discos", descanso: 90, descansoEjercicio: 150, tipo: "compuesto" },
-                    { nombre: "Face Pull (Cuerda)", series: 3, reps: 15, peso: 2, unidad: "discos", descanso: 75, descansoEjercicio: 120, tipo: "aislado" },
-                    { nombre: "Elevaciones Laterales de pie (Mancuernas)", series: 3, reps: 15, peso: 7, unidad: "kg", descanso: 75, descansoEjercicio: 120, tipo: "aislado" }
-                ]
-            },
-            "movilidad_1": {
-                nombre: "Movilidad 1: Tobillo y Psoas (Martes)",
-                turno: "manana", categoria: "movilidad", infoExtra: "Martes Mañana (Casa) • Pre-Sentadilla e Intrasesión",
-                ejercicios: [
-                    { nombre: "Dorsiflexión de tobillo contra la pared (Calentamiento)", series: 2, reps: 15, peso: 15, unidad: "reps", descanso: 30, descansoEjercicio: 60, tipo: "movilidad" },
-                    { nombre: "Movilidad de Psoas en Caballero (Descanso Sentadillas)", series: 3, reps: 30, peso: 30, unidad: "seg", descanso: 30, descansoEjercicio: 60, tipo: "movilidad" }
-                ]
-            },
-            "campo_1": {
-                nombre: "Campo 1: Pliometría y Velocidad (30x20m)",
-                turno: "tarde", categoria: "campo", infoExtra: "Martes Tarde (Quinta 30x20m) • Zapatillas (Saltos) y Botines (Sprints)",
-                ejercicios: [
-                    { nombre: "Calentamiento Neural + Progresiones en Carril de 20m", series: 1, reps: 8, peso: 8, unidad: "min", descanso: 0, descansoEjercicio: 90, tipo: "campo" },
-                    { nombre: "Pliometría Reactiva: Pogo Jumps (Zapatillas)", series: 3, reps: 10, peso: 0, unidad: "reps", descanso: 75, descansoEjercicio: 120, tipo: "campo" },
-                    { nombre: "Pliometría Horizontal: Broad Jump a 2 pies (Zapatillas)", series: 4, reps: 3, peso: 0, unidad: "reps", descanso: 120, descansoEjercicio: 180, tipo: "campo" },
-                    { nombre: "Aceleración Pura 10m (20m libres de frenado antes de pared - Botines)", series: 4, reps: 1, peso: 10, unidad: "m", descanso: 90, descansoEjercicio: 150, tipo: "campo" },
-                    { nombre: "Aceleración en Transición: 4m trote + 16m Sprint (8m frenado - Botines)", series: 4, reps: 1, peso: 20, unidad: "m", descanso: 120, descansoEjercicio: 180, tipo: "campo" },
-                    { nombre: "Sprint Lanzado en Diagonal (36m: 10m prog + 16m V-Máx + 10m freno)", series: 4, reps: 1, peso: 26, unidad: "m", descanso: 180, descansoEjercicio: 120, tipo: "campo" }
-                ]
-            },
+    // --- MARTES ---
+    "martes_manana": {
+        nombre: "Martes Mañana: Push 1 (Pecho, Hombro y Tríceps)",
+        turno: "manana", categoria: "fuerza", infoExtra: "Martes Mañana (Casa) • 7 ejercicios (Empuje Principal)",
+        ejercicios: [
+            { nombre: "Press Plano (Barra)", series: 4, reps: 10, peso: 36, unidad: "kg", descanso: 150, descansoEjercicio: 180, tipo: "compuesto" },
+            { nombre: "Press Inclinado (Mancuernas)", series: 3, reps: 10, peso: 17, unidad: "kg", descanso: 120, descansoEjercicio: 180, tipo: "compuesto" },
+            { nombre: "Press Militar Sentado", series: 3, reps: 10, peso: 15, unidad: "kg", descanso: 90, descansoEjercicio: 150, tipo: "compuesto" },
+            { nombre: "Aperturas en máquina", series: 3, reps: 15, peso: 5, unidad: "discos", descanso: 90, descansoEjercicio: 150, tipo: "aislado" },
+            { nombre: "Elevaciones Laterales de pie (Mancuernas)", series: 4, reps: 15, peso: 7, unidad: "kg", descanso: 75, descansoEjercicio: 120, tipo: "aislado" },
+            { nombre: "Extensión sobre cabeza unilateral (Manc)", series: 3, reps: 12, peso: 8, unidad: "kg", descanso: 90, descansoEjercicio: 150, tipo: "aislado" },
+            { nombre: "Extensión de tríceps (Barra)", series: 3, reps: 15, peso: 2, unidad: "discos", descanso: 90, descansoEjercicio: 150, tipo: "aislado" }
+        ]
+    },
+    "martes_tarde": {
+        nombre: "Martes Tarde: Caminata LISS 60m + Movilidad Profunda",
+        turno: "tarde", categoria: "caminata", infoExtra: "Martes Tarde (Quinta/Casa) • Descarga y Desbloqueo Articular",
+        ejercicios: [
+            { nombre: "Caminata Continua a Paso Firme (5.2 a 5.7 km/h)", series: 1, reps: 60, peso: 60, unidad: "min", descanso: 0, descansoEjercicio: 60, tipo: "campo" },
+            { nombre: "Estiramiento Psoas en Caballero (Retroversión Pélvica)", series: 2, reps: 45, peso: 45, unidad: "seg", descanso: 30, descansoEjercicio: 60, tipo: "movilidad" },
+            { nombre: "Rotaciones Internas/Externas de Cadera 90/90", series: 2, reps: 10, peso: 10, unidad: "reps", descanso: 30, descansoEjercicio: 60, tipo: "movilidad" },
+            { nombre: "Movilidad de Aductores en Cuadrupedia (Adductor Rockbacks)", series: 2, reps: 12, peso: 12, unidad: "reps", descanso: 30, descansoEjercicio: 60, tipo: "movilidad" },
+            { nombre: "Dorsiflexión Dinámica de Tobillo contra Pared", series: 2, reps: 15, peso: 15, unidad: "reps", descanso: 30, descansoEjercicio: 0, tipo: "movilidad" }
+        ]
+    },
 
-            // --- MIÉRCOLES ---
-            "push_1": {
-                nombre: "Push 1: Pecho, Hombro Anterior y Tríceps",
-                turno: "manana", categoria: "fuerza", infoExtra: "Miércoles Mañana (Casa) • 6 ejercicios",
-                ejercicios: [
-                    { nombre: "Press Plano (Barra)", series: 4, reps: 10, peso: 36, unidad: "kg", descanso: 150, descansoEjercicio: 180, tipo: "compuesto" },
-                    { nombre: "Press Inclinado (Mancuernas)", series: 3, reps: 10, peso: 17, unidad: "kg", descanso: 120, descansoEjercicio: 180, tipo: "compuesto" },
-                    { nombre: "Press Militar Sentado", series: 3, reps: 10, peso: 15, unidad: "kg", descanso: 90, descansoEjercicio: 150, tipo: "compuesto" },
-                    { nombre: "Aperturas en máquina", series: 3, reps: 15, peso: 5, unidad: "discos", descanso: 90, descansoEjercicio: 150, tipo: "aislado" },
-                    { nombre: "Extensión sobre cabeza unilateral (Manc)", series: 3, reps: 12, peso: 8, unidad: "kg", descanso: 90, descansoEjercicio: 150, tipo: "aislado" },
-                    { nombre: "Extensión de tríceps (Barra)", series: 3, reps: 15, peso: 2, unidad: "discos", descanso: 90, descansoEjercicio: 150, tipo: "aislado" }
-                ]
-            },
-            "core_b": {
-                nombre: "Core B: Estabilidad Anti-Rotación",
-                turno: "manana", categoria: "core", infoExtra: "Miércoles Mañana (Casa) • Al finalizar Push 1",
-                ejercicios: [
-                    { nombre: "Plancha Lateral", series: 3, reps: 12, peso: 12, unidad: "reps", descanso: 60, descansoEjercicio: 90, tipo: "movilidad" },
-                    { nombre: "Bicho Muerto (Dead Bug)", series: 3, reps: 10, peso: 10, unidad: "reps", descanso: 60, descansoEjercicio: 60, tipo: "movilidad" }
-                ]
-            },
-            "caminata_larga": {
-                nombre: "Caminata LISS Larga (Oxidación Adiposa)",
-                turno: "tarde", categoria: "caminata", infoExtra: "Miércoles Tarde (Quinta) • Zona 1-2 (5.2 a 5.7 km/h)",
-                ejercicios: [
-                    { nombre: "Caminata Continua a Paso Firme", series: 1, reps: 65, peso: 65, unidad: "min", descanso: 0, descansoEjercicio: 60, tipo: "campo" }
-                ]
-            },
-            "movilidad_profunda": {
-                nombre: "Movilidad Profunda: Cadera, Psoas y Tobillo",
-                turno: "tarde", categoria: "movilidad", infoExtra: "Miércoles Tarde (Casa/Quinta) • Desbloqueo articular",
-                ejercicios: [
-                    { nombre: "Estiramiento Psoas en Caballero (Retroversión Pélvica)", series: 2, reps: 45, peso: 45, unidad: "seg", descanso: 30, descansoEjercicio: 60, tipo: "movilidad" },
-                    { nombre: "Rotaciones Internas/Externas de Cadera 90/90", series: 2, reps: 10, peso: 10, unidad: "reps", descanso: 30, descansoEjercicio: 60, tipo: "movilidad" },
-                    { nombre: "Movilidad de Aductores en Cuadrupedia (Adductor Rockbacks)", series: 2, reps: 12, peso: 12, unidad: "reps", descanso: 30, descansoEjercicio: 60, tipo: "movilidad" },
-                    { nombre: "Dorsiflexión Dinámica de Tobillo contra Pared", series: 2, reps: 15, peso: 15, unidad: "reps", descanso: 30, descansoEjercicio: 0, tipo: "movilidad" }
-                ]
-            },
+    // --- MIÉRCOLES ---
+    "miercoles_manana": {
+        nombre: "Miércoles Mañana: Pull 2 (Amplitud + Posterior + Bíceps) + Core B",
+        turno: "manana", categoria: "fuerza", infoExtra: "Miércoles Mañana (Casa) • Cero carga lumbar + Anti-Rotación",
+        ejercicios: [
+            { nombre: "Jalón al Pecho (Abierto)", series: 4, reps: 10, peso: 6, unidad: "discos", descanso: 120, descansoEjercicio: 180, tipo: "compuesto" },
+            { nombre: "Remo con Mancuerna", series: 3, reps: 12, peso: 15, unidad: "kg", descanso: 90, descansoEjercicio: 150, tipo: "compuesto" },
+            { nombre: "Pull-Over con Cuerda", series: 3, reps: 15, peso: 2, unidad: "discos", descanso: 75, descansoEjercicio: 120, tipo: "aislado" },
+            { nombre: "Pájaros con mancuernas", series: 4, reps: 15, peso: 7, unidad: "kg", descanso: 75, descansoEjercicio: 120, tipo: "aislado" },
+            { nombre: "Curl con Barra de Pie", series: 3, reps: 10, peso: 20, unidad: "kg", descanso: 90, descansoEjercicio: 150, tipo: "aislado" },
+            { nombre: "Curl Inclinado (45°)", series: 3, reps: 12, peso: 7, unidad: "kg", descanso: 90, descansoEjercicio: 150, tipo: "aislado" },
+            { nombre: "Curl Invertido (Barra)", series: 3, reps: 15, peso: 15, unidad: "kg", descanso: 75, descansoEjercicio: 120, tipo: "aislado" },
+            { nombre: "Plancha Lateral", series: 3, reps: 12, peso: 12, unidad: "reps", descanso: 60, descansoEjercicio: 90, tipo: "movilidad" },
+            { nombre: "Bicho Muerto (Dead Bug)", series: 3, reps: 10, peso: 10, unidad: "reps", descanso: 60, descansoEjercicio: 60, tipo: "movilidad" }
+        ]
+    },
+    "miercoles_tarde": {
+        nombre: "Miércoles Tarde: Ciclismo de Ruta (Base Aeróbica Z2)",
+        turno: "tarde", categoria: "caminata", infoExtra: "Miércoles Tarde (Ruta) • Zona 2 • Cadencia ágil 85-95 rpm",
+        ejercicios: [
+            { nombre: "Ciclismo de Ruta Zona 2 (Cadencia 85-95 rpm)", series: 1, reps: 60, peso: 60, unidad: "min", descanso: 0, descansoEjercicio: 0, tipo: "campo" }
+        ]
+    },
 
-            // =====================================================================
-            // --- JUEVES UNIFICADO (MAÑANA Y TARDE) ---
-            // =====================================================================
-            "jueves_manana": {
-                nombre: "Jueves Mañana: Hombros 2 + Movilidad 2 + Legs 2 (Unificada)",
-                turno: "manana", categoria: "fuerza", infoExtra: "Jueves Mañana (Casa) • Hombros 3D + Cadena Posterior + Biserie 8A/8B",
-                ejercicios: [
-                    { nombre: "Elevaciones laterales sentado (mancuernas)", series: 3, reps: 15, peso: 7, unidad: "kg", descanso: 75, descansoEjercicio: 120, tipo: "aislado" },
-                    { nombre: "Pájaros con mancuernas", series: 4, reps: 15, peso: 7, unidad: "kg", descanso: 75, descansoEjercicio: 120, tipo: "aislado" },
-                    { nombre: "Elevaciones laterales tumbado de lado", series: 3, reps: 12, peso: 6, unidad: "kg", descanso: 75, descansoEjercicio: 120, tipo: "aislado" },
-                    { nombre: "Movilidad de Aductores en cuadrupedia (Adductor Rockbacks)", series: 3, reps: 10, peso: 10, unidad: "reps", descanso: 30, descansoEjercicio: 60, tipo: "movilidad" },
-                    { nombre: "Peso Muerto Rumano (Barra)", series: 4, reps: 10, peso: 32, unidad: "kg", descanso: 150, descansoEjercicio: 180, tipo: "compuesto" },
-                    { nombre: "Hip Thrust", series: 3, reps: 12, peso: 30, unidad: "kg", descanso: 150, descansoEjercicio: 180, tipo: "compuesto" },
-                    { nombre: "Curl Femoral de pie", series: 3, reps: 12, peso: 1.2, unidad: "discos", descanso: 90, descansoEjercicio: 150, tipo: "aislado" },
-                    { nombre: "8A. Elevaciones de Talones sentado (Superserie)", series: 4, reps: 15, peso: 30, unidad: "kg", descanso: 0, descansoEjercicio: 0, tipo: "aislado", biserieRole: "A" },
-                    { nombre: "8B. Flexión Dorsal (Banda o Mancuerna en los pies)", series: 4, reps: 20, peso: 0, unidad: "reps", descanso: 75, descansoEjercicio: 120, tipo: "aislado", biserieRole: "B" }
-                ]
-            },
-            "jueves_tarde": {
-                nombre: "Jueves Tarde: Campo 2 (Activación + COD + Pelota) + Caminata LISS 30m",
-                turno: "tarde", categoria: "campo", infoExtra: "Jueves Tarde (Quinta 30x20m) • Activación 3 Fases + Agilidad + LISS 30 min",
-                ejercicios: [
-                    // Fase 1: Movilidad de Cadera (3 Minutos - Sin Pelota)
-                    { nombre: "Fase 1.1: Apertura y Cierre de Cadera (Paso de valla)", series: 2, reps: 10, peso: 10, unidad: "reps", descanso: 20, descansoEjercicio: 30, tipo: "movilidad" },
-                    { nombre: "Fase 1.2: Cossack Squats Dinámicas", series: 2, reps: 6, peso: 6, unidad: "reps", descanso: 25, descansoEjercicio: 30, tipo: "movilidad" },
-                    { nombre: "Fase 1.3: Desplazamientos Laterales Defensivos (10m)", series: 2, reps: 1, peso: 10, unidad: "m", descanso: 25, descansoEjercicio: 45, tipo: "campo" },
-                    // Fase 2: Activación de Aductores y Core (2 Minutos - En el piso)
-                    { nombre: "Fase 2.1: Plancha Copenhagen Adaptada (Isométrica por lado)", series: 2, reps: 15, peso: 15, unidad: "seg", descanso: 20, descansoEjercicio: 30, tipo: "movilidad" },
-                    { nombre: "Fase 2.2: Puente Glúteo Unilateral (Por pierna)", series: 2, reps: 8, peso: 8, unidad: "reps", descanso: 25, descansoEjercicio: 45, tipo: "movilidad" },
-                    // Fase 3: Mecanización y Sensibilidad con Pelota (3 Minutos)
-                    { nombre: "Fase 3.1: Campanitas (Toques internos con pelota)", series: 2, reps: 30, peso: 30, unidad: "seg", descanso: 15, descansoEjercicio: 25, tipo: "campo" },
-                    { nombre: "Fase 3.2: Roll-overs (Pisadas laterales con suela)", series: 2, reps: 30, peso: 30, unidad: "seg", descanso: 15, descansoEjercicio: 25, tipo: "campo" },
-                    { nombre: "Fase 3.3: Conducción en 'Ocho' Cerrado (Conos a 2m)", series: 2, reps: 40, peso: 40, unidad: "seg", descanso: 20, descansoEjercicio: 90, tipo: "campo" },
-                    // Bloques Principales de Campo 2 (Agilidad COD y Pelota)
-                    { nombre: "Desaceleración y Re-Aceleración 5-10-5 m (Frenado bajo con Botines)", series: 4, reps: 1, peso: 25, unidad: "m", descanso: 105, descansoEjercicio: 150, tipo: "campo" },
-                    { nombre: "Circuito de Corte en Zig-Zag (5 Conos a 4x3m en 20m totales)", series: 6, reps: 1, peso: 20, unidad: "m", descanso: 90, descansoEjercicio: 180, tipo: "campo" },
-                    { nombre: "Slalom 4 Conos (6m) + Autopase 10m + Pase Fuerte a Pared y Control", series: 6, reps: 1, peso: 22, unidad: "m", descanso: 90, descansoEjercicio: 120, tipo: "campo" },
-                    { nombre: "Agilidad en 'L' (5x5m) + Giro 180° con Pelota y Pared", series: 4, reps: 1, peso: 15, unidad: "m", descanso: 90, descansoEjercicio: 120, tipo: "campo" },
-                    // 6° Bloque: Caminata LISS de 30 minutos con cuenta regresiva
-                    { nombre: "Caminata LISS Post-Campo (30 min - Cuenta Regresiva)", series: 1, reps: 30, peso: 30, unidad: "min", descanso: 0, descansoEjercicio: 0, tipo: "campo" }
-                ]
-            },
+    // --- JUEVES ---
+    "jueves_manana": {
+        nombre: "Jueves Mañana: Movilidad 1 + Legs 1 (Fuerza Rodilla)",
+        turno: "manana", categoria: "fuerza", infoExtra: "Jueves Mañana (Casa) • RIR 1-2 (Subida explosiva)",
+        ejercicios: [
+            { nombre: "Dorsiflexión de tobillo contra la pared (Calentamiento)", series: 2, reps: 15, peso: 15, unidad: "reps", descanso: 30, descansoEjercicio: 60, tipo: "movilidad" },
+            { nombre: "Sentadilla Barra (Trasera)", series: 4, reps: 8, peso: 36, unidad: "kg", descanso: 150, descansoEjercicio: 180, tipo: "compuesto", pausaActiva: "Movilidad de Psoas en Caballero: 3 x 30 s por pierna con retroversión pélvica." },
+            { nombre: "Sentadilla Búlgara", series: 3, reps: 10, peso: 10, unidad: "kg", descanso: 90, descansoEjercicio: 150, tipo: "compuesto" },
+            { nombre: "Extensión de Cuádriceps", series: 3, reps: 12, peso: 4, unidad: "discos", descanso: 90, descansoEjercicio: 150, tipo: "aislado" },
+            { nombre: "Elevaciones de Talones (Barra)", series: 4, reps: 15, peso: 30, unidad: "kg", descanso: 75, descansoEjercicio: 120, tipo: "aislado" }
+        ]
+    },
+    "jueves_tarde": {
+        nombre: "Jueves Tarde: Campo 2 (Activación + COD + Pelota) + LISS 25m",
+        turno: "tarde", categoria: "campo", infoExtra: "Jueves Tarde (Quinta 30x20m) • Activación 3 Fases + Agilidad + LISS",
+        ejercicios: [
+            { nombre: "Fase 1.1: Apertura y Cierre de Cadera (Paso de valla)", series: 2, reps: 10, peso: 10, unidad: "reps", descanso: 20, descansoEjercicio: 30, tipo: "movilidad" },
+            { nombre: "Fase 1.2: Cossack Squats Dinámicas", series: 2, reps: 6, peso: 6, unidad: "reps", descanso: 25, descansoEjercicio: 30, tipo: "movilidad" },
+            { nombre: "Fase 1.3: Desplazamientos Laterales Defensivos (10m)", series: 2, reps: 1, peso: 10, unidad: "m", descanso: 25, descansoEjercicio: 45, tipo: "campo" },
+            { nombre: "Fase 2.1: Plancha Copenhagen Adaptada (Isométrica por lado)", series: 2, reps: 15, peso: 15, unidad: "seg", descanso: 20, descansoEjercicio: 30, tipo: "movilidad" },
+            { nombre: "Fase 2.2: Puente Glúteo Unilateral (Por pierna)", series: 2, reps: 8, peso: 8, unidad: "reps", descanso: 25, descansoEjercicio: 45, tipo: "movilidad" },
+            { nombre: "Fase 3.1: Campanitas (Toques internos con pelota)", series: 2, reps: 30, peso: 30, unidad: "seg", descanso: 15, descansoEjercicio: 25, tipo: "campo" },
+            { nombre: "Fase 3.2: Roll-overs (Pisadas laterales con suela)", series: 2, reps: 30, peso: 30, unidad: "seg", descanso: 15, descansoEjercicio: 25, tipo: "campo" },
+            { nombre: "Fase 3.3: Conducción en 'Ocho' Cerrado (Conos a 2m)", series: 2, reps: 40, peso: 40, unidad: "seg", descanso: 20, descansoEjercicio: 90, tipo: "campo" },
+            { nombre: "Desaceleración y Re-Aceleración 5-10-5 m (Frenado bajo con Botines)", series: 4, reps: 1, peso: 25, unidad: "m", descanso: 105, descansoEjercicio: 150, tipo: "campo" },
+            { nombre: "Circuito de Corte en Zig-Zag (5 Conos a 4x3m en 20m totales)", series: 6, reps: 1, peso: 20, unidad: "m", descanso: 90, descansoEjercicio: 180, tipo: "campo" },
+            { nombre: "Slalom 4 Conos (6m) + Autopase 10m + Pase Fuerte a Pared y Control", series: 6, reps: 1, peso: 22, unidad: "m", descanso: 90, descansoEjercicio: 120, tipo: "campo" },
+            { nombre: "Agilidad en 'L' (5x5m) + Giro 180° con Pelota y Pared", series: 4, reps: 1, peso: 15, unidad: "m", descanso: 90, descansoEjercicio: 120, tipo: "campo" },
+            { nombre: "Caminata LISS Post-Campo (25 min - Cuenta Regresiva)", series: 1, reps: 25, peso: 25, unidad: "min", descanso: 0, descansoEjercicio: 0, tipo: "campo" }
+        ]
+    },
 
-            // =====================================================================
-            // --- VIERNES UNIFICADO (MAÑANA: PULL 2 + CORE C | TARDE: LISS) ---
-            // =====================================================================
-            "viernes_manana": {
-                nombre: "Viernes Mañana: Pull 2 (Amplitud y Bíceps) + Core C (Unificada)",
-                turno: "manana", categoria: "fuerza", infoExtra: "Viernes Mañana (Casa) • 9 ejercicios (Cero carga lumbar pre-partido)",
-                ejercicios: [
-                    // Bloque 1: Pull 2 (Ejercicios 1 al 6)
-                    { nombre: "Jalón al Pecho (Abierto)", series: 4, reps: 10, peso: 6, unidad: "discos", descanso: 120, descansoEjercicio: 180, tipo: "compuesto" },
-                    { nombre: "Remo con Mancuerna", series: 3, reps: 12, peso: 15, unidad: "kg", descanso: 90, descansoEjercicio: 150, tipo: "compuesto" },
-                    { nombre: "Pull-Over con Cuerda", series: 3, reps: 15, peso: 2, unidad: "discos", descanso: 75, descansoEjercicio: 120, tipo: "aislado" },
-                    { nombre: "Curl con Barra de Pie", series: 3, reps: 10, peso: 20, unidad: "kg", descanso: 90, descansoEjercicio: 150, tipo: "aislado" },
-                    { nombre: "Curl Inclinado (45°)", series: 3, reps: 12, peso: 7, unidad: "kg", descanso: 90, descansoEjercicio: 150, tipo: "aislado" },
-                    { nombre: "Curl Invertido (Barra)", series: 3, reps: 15, peso: 15, unidad: "kg", descanso: 75, descansoEjercicio: 120, tipo: "aislado" },
-                    // Bloque 2: Core C (Ejercicios 7, 8 y 9)
-                    { nombre: "Crunch abdominal con peso", series: 3, reps: 15, peso: 5, unidad: "kg", descanso: 60, descansoEjercicio: 90, tipo: "movilidad" },
-                    { nombre: "Elevaciones de Piernas Colgado", series: 3, reps: 12, peso: 0, unidad: "kg", descanso: 60, descansoEjercicio: 90, tipo: "movilidad" },
-                    { nombre: "Vacío Abdominal (Stomach Vacuum)", series: 4, reps: 20, peso: 20, unidad: "seg", descanso: 45, descansoEjercicio: 60, tipo: "movilidad" }
-                ]
-            },
-            "caminata_moderada": {
-                nombre: "Viernes Tarde: Caminata LISS Moderada Pre-Partido (50m)",
-                turno: "tarde", categoria: "caminata", infoExtra: "Viernes Tarde (Quinta) • Sin fatiga muscular (Zona 1)",
-                ejercicios: [
-                    { nombre: "Caminata Fluida en Zona 1 (Activación Circulatoria)", series: 1, reps: 50, peso: 50, unidad: "min", descanso: 0, descansoEjercicio: 0, tipo: "campo" }
-                ]
-            },
+    // --- VIERNES ---
+    "viernes_manana": {
+        nombre: "Viernes Mañana: Push 2 (Prioridad Hombros, Pecho y Tríceps)",
+        turno: "manana", categoria: "fuerza", infoExtra: "Viernes Mañana (Casa) • 7 ejercicios (Énfasis Deltoides Lateral)",
+        ejercicios: [
+            { nombre: "Elevaciones laterales sentado (mancuernas)", series: 4, reps: 15, peso: 7, unidad: "kg", descanso: 75, descansoEjercicio: 120, tipo: "aislado" },
+            { nombre: "Press inclinado (Barra)", series: 4, reps: 10, peso: 36, unidad: "kg", descanso: 150, descansoEjercicio: 180, tipo: "compuesto" },
+            { nombre: "Press Plano (Mancuernas)", series: 3, reps: 10, peso: 17, unidad: "kg", descanso: 120, descansoEjercicio: 180, tipo: "compuesto" },
+            { nombre: "Elevaciones laterales tumbado de lado", series: 3, reps: 12, peso: 6, unidad: "kg", descanso: 75, descansoEjercicio: 120, tipo: "aislado" },
+            { nombre: "Aperturas en máquina 90°", series: 3, reps: 15, peso: 4, unidad: "discos", descanso: 90, descansoEjercicio: 150, tipo: "aislado" },
+            { nombre: "Press Francés (Barra)", series: 4, reps: 12, peso: 15, unidad: "kg", descanso: 90, descansoEjercicio: 150, tipo: "aislado" },
+            { nombre: "Extensión de tríceps (cuerda)", series: 3, reps: 12, peso: 2, unidad: "discos", descanso: 90, descansoEjercicio: 150, tipo: "aislado" }
+        ]
+    },
+    "viernes_tarde": {
+        nombre: "Viernes Tarde: Caminata LISS Moderada (55m)",
+        turno: "tarde", categoria: "caminata", infoExtra: "Viernes Tarde (Quinta/Casa) • Descarga Zona 1-2 Pre-Velocidad",
+        ejercicios: [
+            { nombre: "Caminata Fluida en Zona 1-2 (Activación Circulatoria)", series: 1, reps: 55, peso: 55, unidad: "min", descanso: 0, descansoEjercicio: 0, tipo: "campo" }
+        ]
+    },
 
-            // --- SÁBADO ---
-            "partido_futbol": {
-                nombre: "Partido Oficial de Torneo (Fútbol)",
-                turno: "manana", categoria: "campo", infoExtra: "Sábado Mañana (8:00 a 12:00 hs) • Día de Competencia",
-                ejercicios: [
-                    { nombre: "Activación Pre-Partido (Movilidad de Cadera y Progresiones)", series: 1, reps: 12, peso: 12, unidad: "min", descanso: 0, descansoEjercicio: 180, tipo: "campo" },
-                    { nombre: "Partido de Torneo Universitario", series: 2, reps: 45, peso: 45, unidad: "min", descanso: 600, descansoEjercicio: 0, tipo: "campo" }
-                ]
-            },
+    // --- SÁBADO ---
+    "sabado_manana": {
+        nombre: "Sábado Mañana: Pull 1 (Densidad + Face Pull + Bíceps) + Core C",
+        turno: "manana", categoria: "fuerza", infoExtra: "Sábado Mañana (Casa) • 10 ejercicios (Espalda + Core)",
+        ejercicios: [
+            { nombre: "Remo con Barra", series: 4, reps: 12, peso: 30, unidad: "kg", descanso: 120, descansoEjercicio: 180, tipo: "compuesto" },
+            { nombre: "Jalón al Pecho (Supino)", series: 4, reps: 12, peso: 6, unidad: "discos", descanso: 120, descansoEjercicio: 180, tipo: "compuesto" },
+            { nombre: "Remo Polea Baja", series: 3, reps: 12, peso: 6, unidad: "discos", descanso: 90, descansoEjercicio: 150, tipo: "compuesto" },
+            { nombre: "Face Pull (Cuerda)", series: 3, reps: 15, peso: 2, unidad: "discos", descanso: 75, descansoEjercicio: 120, tipo: "aislado" },
+            { nombre: "Curl Predicador (Banco inclinado)", series: 3, reps: 12, peso: 7, unidad: "kg", descanso: 90, descansoEjercicio: 150, tipo: "aislado" },
+            { nombre: "Curl Martillo", series: 3, reps: 12, peso: 9, unidad: "kg", descanso: 90, descansoEjercicio: 150, tipo: "aislado" },
+            { nombre: "Flexión de Muñeca", series: 3, reps: 20, peso: 20, unidad: "kg", descanso: 75, descansoEjercicio: 120, tipo: "aislado" },
+            { nombre: "Crunch abdominal con peso", series: 3, reps: 15, peso: 5, unidad: "kg", descanso: 60, descansoEjercicio: 90, tipo: "movilidad" },
+            { nombre: "Elevaciones de Piernas Colgado", series: 3, reps: 12, peso: 0, unidad: "kg", descanso: 60, descansoEjercicio: 90, tipo: "movilidad" },
+            { nombre: "Vacío Abdominal (Stomach Vacuum)", series: 4, reps: 20, peso: 20, unidad: "seg", descanso: 45, descansoEjercicio: 60, tipo: "movilidad" }
+        ]
+    },
+    "sabado_tarde": {
+        nombre: "Sábado Tarde: Campo 1 (Pliometría y Velocidad) + LISS 20m",
+        turno: "tarde", categoria: "campo", infoExtra: "Sábado Tarde (Quinta 30x20m) • Zapatillas (Saltos) + Botines (Sprints)",
+        ejercicios: [
+            { nombre: "Calentamiento Neural + Progresiones en Carril de 20m", series: 1, reps: 8, peso: 8, unidad: "min", descanso: 0, descansoEjercicio: 90, tipo: "campo" },
+            { nombre: "Pliometría Reactiva: Pogo Jumps (Zapatillas)", series: 3, reps: 10, peso: 0, unidad: "reps", descanso: 75, descansoEjercicio: 120, tipo: "campo" },
+            { nombre: "Pliometría Horizontal: Broad Jump a 2 pies (Zapatillas)", series: 4, reps: 3, peso: 0, unidad: "reps", descanso: 120, descansoEjercicio: 180, tipo: "campo" },
+            { nombre: "Aceleración Pura 10m (20m libres de frenado antes de pared - Botines)", series: 4, reps: 1, peso: 10, unidad: "m", descanso: 90, descansoEjercicio: 150, tipo: "campo" },
+            { nombre: "Aceleración en Transición: 4m trote + 16m Sprint (8m frenado - Botines)", series: 4, reps: 1, peso: 20, unidad: "m", descanso: 120, descansoEjercicio: 180, tipo: "campo" },
+            { nombre: "Sprint Lanzado en Diagonal (36m: 10m prog + 16m V-Máx + 10m freno)", series: 4, reps: 1, peso: 26, unidad: "m", descanso: 180, descansoEjercicio: 120, tipo: "campo" },
+            { nombre: "Caminata LISS Post-Campo (20 min - Cuenta Regresiva)", series: 1, reps: 20, peso: 20, unidad: "min", descanso: 0, descansoEjercicio: 0, tipo: "campo" }
+        ]
+    }
+};
 
-            // --- DOMINGO ---
-            "push_2": {
-                nombre: "Push 2: Prioridad Hombro Lateral, Pecho y Tríceps",
-                turno: "tarde", categoria: "fuerza", infoExtra: "Domingo Tarde (Casa) • Cero carga en piernas",
-                ejercicios: [
-                    { nombre: "Elevaciones laterales sentado (mancuernas)", series: 4, reps: 15, peso: 7, unidad: "kg", descanso: 75, descansoEjercicio: 120, tipo: "aislado" },
-                    { nombre: "Press inclinado (Barra)", series: 4, reps: 10, peso: 36, unidad: "kg", descanso: 150, descansoEjercicio: 180, tipo: "compuesto" },
-                    { nombre: "Press Militar Sentado", series: 3, reps: 10, peso: 15, unidad: "kg", descanso: 90, descansoEjercicio: 150, tipo: "compuesto" },
-                    { nombre: "Press Plano (Mancuernas)", series: 3, reps: 10, peso: 17, unidad: "kg", descanso: 120, descansoEjercicio: 180, tipo: "compuesto" },
-                    { nombre: "Aperturas en máquina 90°", series: 3, reps: 15, peso: 4, unidad: "discos", descanso: 90, descansoEjercicio: 150, tipo: "aislado" },
-                    { nombre: "Press Francés (Barra)", series: 4, reps: 12, peso: 15, unidad: "kg", descanso: 90, descansoEjercicio: 150, tipo: "aislado" },
-                    { nombre: "Extensión de tríceps (cuerda)", series: 3, reps: 12, peso: 2, unidad: "discos", descanso: 90, descansoEjercicio: 150, tipo: "aislado" }
-                ]
-            },
-            "caminata_regenerativa": {
-                nombre: "Caminata LISS Regenerativa Post-Partido",
-                turno: "tarde", categoria: "caminata", infoExtra: "Domingo Tarde (Quinta) • Lavado de metabolitos",
-                ejercicios: [
-                    { nombre: "Caminata Regenerativa Continua (5.2 km/h)", series: 1, reps: 60, peso: 60, unidad: "min", descanso: 0, descansoEjercicio: 0, tipo: "campo" }
-                ]
-            },
+const PLAN_SEMANAL_DEFAULT = {
+    1: ["lunes_manana", "lunes_tarde"],
+    2: ["martes_manana", "martes_tarde"],
+    3: ["miercoles_manana", "miercoles_tarde"],
+    4: ["jueves_manana", "jueves_tarde"],
+    5: ["viernes_manana", "viernes_tarde"],
+    6: ["sabado_manana", "sabado_tarde"],
+    0: []
+};
 
-            // --- COMPLEMENTO POST-CAMPO (LUNES Y MARTES) ---
-            "caminata_post": {
-                nombre: "Caminata LISS Post-Campo (20 min)",
-                turno: "tarde", categoria: "caminata", infoExtra: "Quinta • Oxidación de ácidos grasos post-esfuerzo",
-                ejercicios: [
-                    { nombre: "Caminata Continua en Zona 1-2 alrededor del predio", series: 1, reps: 20, peso: 20, unidad: "min", descanso: 0, descansoEjercicio: 0, tipo: "campo" }
-                ]
-            }
-        };
-
-        const PLAN_SEMANAL_DEFAULT = {
-            1: ["pull_a", "core_a", "campo_3", "caminata_post"],
-            2: ["movilidad_1", "legs_a", "hombros_1", "campo_1", "caminata_post"],
-            3: ["push_1", "core_b", "caminata_larga", "movilidad_profunda"],
-            4: ["jueves_manana", "jueves_tarde"],
-            5: ["viernes_manana", "caminata_moderada"],
-            6: ["partido_futbol"],
-            0: ["push_2", "caminata_regenerativa"]
-        };
-
-        const CODIGOS_MD_DEFAULT = {
-            1: "MD-5 / MD+2 • Densidad + HIIT",
-            2: "MD-4 • Sobrecarga Fuerza y Sprint",
-            3: "MD-3 • Empuje + Descarga Impacto",
-            4: "MD-2 • Hombros/Posterior + COD Unificado",
-            5: "MD-1 • Amplitud + Puesta a Punto",
-            6: "MD • Día de Competencia (8-12 hs)",
-            0: "MD+1 • Empuje Estético + LISS"
-        };
+const CODIGOS_MD_DEFAULT = {
+    1: "PRE-1 • Posterior + HIIT",
+    2: "PRE-2 • Empuje 1 + Descarga",
+    3: "PRE-3 • Tirón 2 + Ciclismo Z2",
+    4: "PRE-4 • Rodilla + Agilidad COD",
+    5: "PRE-5 • Empuje 2 + Pre-Sprint",
+    6: "PRE-6 • Tirón 1 + Velocidad",
+    0: "OFF • Descanso Total"
+};
 
         const nombresDias = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 
@@ -1318,6 +1287,8 @@
             serieActual: 1,
             datosRutina: null,
             volumenAcumulado: 0,
+            resumenEjercicios: {},
+            pasosCompletados: [],
             segundosTotales: 0,
             marcaTiempoFinDescanso: 0,
             descansoTitulo: "",
@@ -1329,6 +1300,10 @@
         let temporizadorTotal; let segundosTotales = 0;
         let marcaTiempoFinDescanso = 0;
         let pesoCorporalUsuario = 69;
+        let graficoPeso = null;
+        let graficoProgresion = null;
+        let historialPesoGlobal = [];
+        let historialSesionesGlobal = [];
 
         // Estado para el cronómetro de ejercicios por tiempo (min/seg)
         let timerEjercicioEstado = {
@@ -2196,6 +2171,26 @@
                 };
             }
 
+            // --- CICLISMO DE RUTA (ZONA 2 AERÓBICA) ---
+            if (n.includes("ciclismo")) {
+            return {
+                tempo: "Zona 2 • Cadencia 85-95 rpm",
+                musculo: "Sistema Aeróbico y Capilarización (Sin Impacto)",
+                postura: "Espalda neutra sin encorvar lumbares, codos ligeramente flexionados y hombros relajados sobre las manetas.",
+                agarre: "Pedaleo ágil con desarrollo liviano (85-95 rpm). Evita trancar desarrollos pesados que fatiguen el cuádriceps antes de Legs 1.",
+                clave: "Mantené un ritmo constante donde puedas hablar frases cortas sin ahogarte para potenciar la oxidación de grasas y la recuperación.",
+            svg: generarEscenaSVG(`
+                    <circle cx="66" cy="134" r="22" stroke="#FF9F0A" stroke-width="3.5" fill="none"/>
+                    <circle cx="154" cy="134" r="22" stroke="#FF9F0A" stroke-width="3.5" fill="none"/>
+                    <path d="M66 134 L106 134 L138 92 L92 92 Z M138 92 L154 134 M134 84 L148 84" class="maniqui-banco"/>
+                    <circle cx="122" cy="54" r="8.5" class="maniqui-cabeza"/>
+                    <path d="M115 62 L86 84 L106 116 L106 134" class="maniqui-cuerpo"/>
+                    <path d="M110 68 L138 86" class="maniqui-cuerpo"/>
+                    <path d="M150 68 L188 68" class="maniqui-vector"/>
+                `, "ZONA 2 CONTINUA • CADENCIA ÁGIL 85-95 RPM")
+            };
+        }
+
             // --- CAMINATA LISS (30, 20, 50, 60, 65 MIN) ---
             if (n.includes("caminata")) {
                 return {
@@ -2428,6 +2423,8 @@
             cicloActual: 1,
             faseIndex: 0,
             segRestantesFase: 5,
+            marcaFinFase: 0,
+            ultimoSegundoSonado: -1,
             intervalId: null
         };
 
@@ -2561,6 +2558,9 @@
             hiitEstado.corriendo = false;
             hiitEstado.cicloActual = 1;
             hiitEstado.faseIndex = 0;
+            hiitEstado.marcaFinFase = 0;
+            hiitEstado.ultimoSegundoSonado = -1;
+
             if (hiitConfig.prepSeg > 0) {
                 hiitEstado.enPreparacion = true;
                 hiitEstado.segRestantesFase = hiitConfig.prepSeg;
@@ -2575,68 +2575,100 @@
 
         window.togglePlayHIIT = async function() {
             vibrar('click');
+            try { obtenerAudioContext(); } catch (e) {}
             await solicitarWakeLock();
             const btn = document.getElementById('btnHiitPlayPause');
+
             if (hiitEstado.corriendo) {
                 clearInterval(hiitEstado.intervalId);
                 hiitEstado.corriendo = false;
+                hiitEstado.segRestantesFase = Math.max(1, Math.ceil((hiitEstado.marcaFinFase - Date.now()) / 1000));
                 btn.innerText = "▶ Reanudar";
                 btn.classList.add('btn-exito');
                 btn.classList.remove('btn-alerta');
+                actualizarDisplayHIIT();
             } else {
+                if (!hiitEstado.enPreparacion && hiitEstado.segRestantesFase <= 0) {
+                    reiniciarCronometroHIIT();
+                }
                 hiitEstado.corriendo = true;
+                hiitEstado.marcaFinFase = Date.now() + (hiitEstado.segRestantesFase * 1000);
+                hiitEstado.ultimoSegundoSonado = -1;
                 btn.innerText = "⏸ Pausar";
                 btn.classList.remove('btn-exito');
                 btn.classList.add('btn-alerta');
-                hiitEstado.intervalId = setInterval(tickHIIT, 1000);
+                hiitEstado.intervalId = setInterval(tickHIIT, 250);
             }
         };
 
         function tickHIIT() {
-            hiitEstado.segRestantesFase--;
-            if (hiitEstado.segRestantesFase > 0 && hiitEstado.segRestantesFase <= 3) {
-                reproducirTonoCorto(600, 0.1);
-            }
-            if (hiitEstado.segRestantesFase <= 0) {
+            const ahora = Date.now();
+            let cambioDeFase = false;
+
+            while (ahora >= hiitEstado.marcaFinFase) {
+                cambioDeFase = true;
+                hiitEstado.ultimoSegundoSonado = -1;
+
                 if (hiitEstado.enPreparacion) {
                     hiitEstado.enPreparacion = false;
                     hiitEstado.faseIndex = 0;
-                    hiitEstado.segRestantesFase = hiitConfig.fases[0].segundos;
-                    vibrar('exito');
-                    reproducirTonoCorto(1050, 0.35);
+                    hiitEstado.marcaFinFase += hiitConfig.fases[0].segundos * 1000;
+                } else if (hiitEstado.faseIndex + 1 < hiitConfig.fases.length) {
+                    hiitEstado.faseIndex++;
+                    hiitEstado.marcaFinFase += hiitConfig.fases[hiitEstado.faseIndex].segundos * 1000;
+                } else if (hiitEstado.cicloActual < hiitConfig.ciclos) {
+                    hiitEstado.cicloActual++;
+                    hiitEstado.faseIndex = 0;
+                    hiitEstado.marcaFinFase += hiitConfig.fases[0].segundos * 1000;
                 } else {
-                    if (hiitEstado.faseIndex + 1 < hiitConfig.fases.length) {
-                        hiitEstado.faseIndex++;
-                        hiitEstado.segRestantesFase = hiitConfig.fases[hiitEstado.faseIndex].segundos;
-                        vibrar('exito');
-                        const freq = hiitConfig.fases[hiitEstado.faseIndex].tipo === 'trabajo' ? 1050 : 700;
-                        reproducirTonoCorto(freq, 0.35);
-                    } else if (hiitEstado.cicloActual < hiitConfig.ciclos) {
-                        hiitEstado.cicloActual++;
-                        hiitEstado.faseIndex = 0;
-                        hiitEstado.segRestantesFase = hiitConfig.fases[0].segundos;
-                        vibrar('exito');
-                        reproducirTonoCorto(1050, 0.35);
-                    } else {
-                        clearInterval(hiitEstado.intervalId);
-                        hiitEstado.corriendo = false;
-                        vibrar('alarma');
-                        reproducirBeep();
-                        document.getElementById('hiitNombreFaseActual').innerText = "🏁 ¡BLOQUE COMPLETADO!";
-                        document.getElementById('btnHiitPlayPause').innerText = "▶ Iniciar de Nuevo";
-                        document.getElementById('btnHiitPlayPause').classList.add('btn-exito');
-                        document.getElementById('btnHiitPlayPause').classList.remove('btn-alerta');
-                        return;
-                    }
+                    clearInterval(hiitEstado.intervalId);
+                    hiitEstado.corriendo = false;
+                    hiitEstado.segRestantesFase = 0;
+                    actualizarDisplayHIIT();
+                    vibrar('alarma');
+                    reproducirBeep();
+                    document.getElementById('hiitNombreFaseActual').innerText = "🏁 ¡BLOQUE COMPLETADO!";
+                    document.getElementById('btnHiitPlayPause').innerText = "▶ Iniciar de Nuevo";
+                    document.getElementById('btnHiitPlayPause').classList.add('btn-exito');
+                    document.getElementById('btnHiitPlayPause').classList.remove('btn-alerta');
+                    return;
                 }
             }
+
+            if (cambioDeFase) {
+                vibrar('exito');
+                const faseAct = hiitConfig.fases[hiitEstado.faseIndex];
+                const freq = faseAct.tipo === 'trabajo' ? 1050 : 700;
+                reproducirTonoCorto(freq, 0.35);
+            }
+
+            hiitEstado.segRestantesFase = Math.max(0, Math.ceil((hiitEstado.marcaFinFase - ahora) / 1000));
+
+            if (hiitEstado.segRestantesFase > 0 && hiitEstado.segRestantesFase <= 3 && hiitEstado.segRestantesFase !== hiitEstado.ultimoSegundoSonado) {
+                hiitEstado.ultimoSegundoSonado = hiitEstado.segRestantesFase;
+                reproducirTonoCorto(600, 0.1);
+            }
+
             actualizarDisplayHIIT();
+        }
+
+        let audioCtxGlobal = null;
+        function obtenerAudioContext() {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContextClass) return null;
+            if (!audioCtxGlobal) {
+                audioCtxGlobal = new AudioContextClass();
+            }
+            if (audioCtxGlobal.state === 'suspended') {
+                audioCtxGlobal.resume();
+            }
+            return audioCtxGlobal;
         }
 
         function reproducirTonoCorto(freq, dur) {
             try {
-                const AudioContext = window.AudioContext || window.webkitAudioContext;
-                const ctx = new AudioContext();
+                const ctx = obtenerAudioContext();
+                if (!ctx) return;
                 const osc = ctx.createOscillator();
                 const gain = ctx.createGain();
                 osc.type = 'sine';
@@ -2731,7 +2763,7 @@
         }
 
         window.restaurarPlanMaestroDefinitivo = function() {
-            if (confirm("¿Actualizar todas las sesiones al Plan Maestro Definitivo (con el Jueves Mañana/Tarde unificado y Biserie 8A/8B)?")) {
+            if (confirm("¿Actualizar todas las sesiones al Plan Maestro de Pretemporada (sesiones unificadas, ciclismo Z2 y sábado Pull 1 / Campo 1)?")) {
                 misRutinas = JSON.parse(JSON.stringify(RUTINAS_DEFAULT));
                 planSemanal = JSON.parse(JSON.stringify(PLAN_SEMANAL_DEFAULT));
                 codigosMDDia = JSON.parse(JSON.stringify(CODIGOS_MD_DEFAULT));
@@ -2747,11 +2779,22 @@
             const hombros = parseFloat(document.getElementById('inputHombros').value);
             const cintura = parseFloat(document.getElementById('inputCintura').value);
             
-            if(isNaN(nuevoPeso) || nuevoPeso <= 0) { alert("Ingresá un peso válido."); return; }
-            
-            const datosGuardar = { pesoCorporal: nuevoPeso };
-            if(!isNaN(hombros) && hombros > 0) datosGuardar.hombros = hombros;
-            if(!isNaN(cintura) && cintura > 0) datosGuardar.cintura = cintura;
+            if (isNaN(nuevoPeso) || nuevoPeso <= 0) { alert("Ingresá un peso válido."); return; }
+
+            const hoyStr = new Date().toLocaleDateString('es-AR');
+            const idxHoy = historialPesoGlobal.findIndex(p => new Date(p.fecha).toLocaleDateString('es-AR') === hoyStr);
+            if (idxHoy >= 0) {
+                historialPesoGlobal[idxHoy] = { fecha: Date.now(), peso: nuevoPeso };
+            } else {
+                historialPesoGlobal.push({ fecha: Date.now(), peso: nuevoPeso });
+            }
+
+            const datosGuardar = {
+                pesoCorporal: nuevoPeso,
+                historialPeso: historialPesoGlobal
+            };
+            if (!isNaN(hombros) && hombros > 0) datosGuardar.hombros = hombros;
+            if (!isNaN(cintura) && cintura > 0) datosGuardar.cintura = cintura;
 
             if (hombros > 0 && cintura > 0) {
                 document.getElementById('uiVTaperDisplay').innerText = (hombros / cintura).toFixed(2);
@@ -2759,7 +2802,8 @@
 
             setDoc(doc(db, "usuarios", auth.currentUser.uid), datosGuardar, { merge: true }).then(() => {
                 pesoCorporalUsuario = nuevoPeso;
-                alert("¡Perfil biométrico actualizado!");
+                renderizarGraficoPeso();
+                alert("¡Perfil biométrico y registro de peso actualizados!");
             }).catch(e => console.error(e));
         };
 
@@ -2793,21 +2837,28 @@
                             planSemanal = data.planSemanalCustom || JSON.parse(JSON.stringify(PLAN_SEMANAL_DEFAULT));
                             codigosMDDia = data.codigosMDCustom || JSON.parse(JSON.stringify(CODIGOS_MD_DEFAULT));
                         } else {
-                            // Actualiza a la versión V6 con Jueves Unificado y rescata pesos previos de otros días
+                            // Actualiza a la versión V8 (Pretemporada) y rescata pesos previos por nombre de ejercicio
                             misRutinas = JSON.parse(JSON.stringify(RUTINAS_DEFAULT));
                             if (data.rutinasCustom) {
-                                for (const k in misRutinas) {
-                                    if (k === "jueves_manana" || k === "jueves_tarde" || k === "viernes_manana") continue;
-                                    if (data.rutinasCustom[k] && Array.isArray(data.rutinasCustom[k].ejercicios)) {
-                                        misRutinas[k].ejercicios.forEach(ejNuevo => {
-                                            const ejViejo = data.rutinasCustom[k].ejercicios.find(e => e.nombre === ejNuevo.nombre);
-                                            if (ejViejo && ejViejo.peso !== undefined) {
-                                                ejNuevo.peso = ejViejo.peso;
-                                                ejNuevo.reps = ejViejo.reps;
-                                                ejNuevo.unidad = ejViejo.unidad || ejNuevo.unidad;
+                                const pesosPrevios = {};
+                                for (const kViejo in data.rutinasCustom) {
+                                    const ejList = data.rutinasCustom[kViejo]?.ejercicios;
+                                    if (Array.isArray(ejList)) {
+                                        ejList.forEach(e => {
+                                            if (e.nombre && e.peso !== undefined) {
+                                                pesosPrevios[e.nombre.trim().toLowerCase()] = e;
                                             }
                                         });
                                     }
+                                }
+                                for (const kNuevo in misRutinas) {
+                                    misRutinas[kNuevo].ejercicios.forEach(ejNuevo => {
+                                        if (ejNuevo.unidad === "min") return;
+                                        const ejViejo = pesosPrevios[ejNuevo.nombre.trim().toLowerCase()];
+                                        if (ejViejo && ejViejo.unidad === ejNuevo.unidad) {
+                                            ejNuevo.peso = ejViejo.peso;
+                                        }
+                                    });
                                 }
                             }
                             planSemanal = JSON.parse(JSON.stringify(PLAN_SEMANAL_DEFAULT));
@@ -2839,6 +2890,12 @@
                             let ratio = (data.hombros / data.cintura).toFixed(2);
                             document.getElementById('uiVTaperDisplay').innerText = ratio;
                         }
+                        if (Array.isArray(data.historialPeso) && data.historialPeso.length > 0) {
+                            historialPesoGlobal = data.historialPeso;
+                        } else if (data.pesoCorporal) {
+                            historialPesoGlobal = [{ fecha: Date.now(), peso: data.pesoCorporal }];
+                        }
+                        renderizarGraficoPeso();
                     } else {
                         misRutinas = JSON.parse(JSON.stringify(RUTINAS_DEFAULT));
                         planSemanal = JSON.parse(JSON.stringify(PLAN_SEMANAL_DEFAULT));
@@ -2857,7 +2914,7 @@
         });
 
         function cargarHistorial(uid) {
-            const q = query(collection(db, "usuarios", uid, "historial_gym"), orderBy("fecha", "desc"), limit(50));
+            const q = query(collection(db, "usuarios", uid, "historial_gym"), orderBy("fecha", "desc"), limit(200));
             onSnapshot(q, (snapshot) => {
                 const contenedor = document.getElementById('listaHistorial');
                 contenedor.innerHTML = '';
@@ -2868,6 +2925,7 @@
                 
                 let labelsGrafico = []; let dataGrafico = []; let docs = [];
                 snapshot.forEach(doc => docs.push({ id: doc.id, ...doc.data() }));
+                historialSesionesGlobal = docs;
                 
                 docs.slice(0, 6).forEach(data => {
                     const fechaStr = new Date(data.fecha).toLocaleDateString('es-AR', { weekday: 'short', month: 'short', day: 'numeric' });
@@ -2875,17 +2933,21 @@
                     const calorias = data.calorias ? `🔥 ${data.calorias} kcal` : '';
                     
                     let htmlNota = '';
-                    if(data.fatiga || data.notas) {
+                    if (data.fatiga || data.notas) {
                         const iconFatiga = data.fatiga ? data.fatiga : '';
                         const textNota = data.notas ? ` - ${data.notas}` : '';
                         htmlNota = `<p class="historial-nota">${iconFatiga}${textNota}</p>`;
                     }
+                    const htmlMetrica = data.metricaExtra
+                        ? `<p style="margin:4px 0 0 0; font-size:12px; color:var(--cian); font-weight:700;">📈 ${data.metricaExtra}</p>`
+                        : '';   
 
                     contenedor.innerHTML += `
                         <div class="historial-item">
                             <div class="historial-info" style="flex:1;">
                                 <strong style="font-size:14.5px; color:white;">${data.rutina}</strong>
                                 <p>📅 ${fechaStr} | ⏱️ ${Math.round(data.duracionMinutos)} min <span style="color:var(--alerta); margin-left:5px;">${calorias}</span></p>
+                                ${htmlMetrica}
                                 ${htmlNota}
                             </div>
                             <div style="display:flex; flex-direction:column; align-items:flex-end; gap:5px;">
@@ -2904,6 +2966,7 @@
                 
                 renderizarGraficoVolumen(labelsGrafico, dataGrafico);
                 renderizarCalendario(docs);
+                actualizarSelectorProgresion(docs);
             });
         }
 
@@ -2964,6 +3027,157 @@
                 } 
             });
         }
+        function renderizarGraficoPeso() {
+            const canvas = document.getElementById('chartPeso');
+            const lblResumen = document.getElementById('uiResumenPeso');
+            if (!canvas) return;
+
+            const ordenados = [...historialPesoGlobal].sort((a, b) => a.fecha - b.fecha).slice(-30);
+            if (ordenados.length === 0) {
+                if (lblResumen) lblResumen.innerText = "Guardá tu peso actual arriba para comenzar el seguimiento.";
+                return;
+            }
+
+            const primero = ordenados[0].peso;
+            const ultimo = ordenados[ordenados.length - 1].peso;
+            const diff = (ultimo - primero).toFixed(1);
+            const signo = diff > 0 ? '+' : '';
+            if (lblResumen) {
+                lblResumen.innerText = ordenados.length === 1
+                    ? `Peso base registrado: ${ultimo} kg. Guardá tu peso cada semana para ver la curva.`
+                    : `Actual: ${ultimo} kg | Cambio desde inicio: ${signo}${diff} kg (${ordenados.length} registros)`;
+            }
+
+            const labels = ordenados.map(p => new Date(p.fecha).toLocaleDateString('es-AR', { month: 'short', day: 'numeric' }));
+            const valores = ordenados.map(p => p.peso);
+
+            const ctx = canvas.getContext('2d');
+            if (graficoPeso) graficoPeso.destroy();
+            graficoPeso = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Peso Corporal (kg)',
+                        data: valores,
+                        borderColor: '#34C759',
+                        backgroundColor: 'rgba(52, 199, 89, 0.16)',
+                        borderWidth: 2.5,
+                        pointBackgroundColor: '#34C759',
+                        pointRadius: 4,
+                        tension: 0.3,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: false, ticks: { color: '#A1A1A6' }, grid: { color: 'rgba(255, 255, 255, 0.05)' } },
+                        x: { ticks: { color: '#A1A1A6' }, grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        function actualizarSelectorProgresion(docs) {
+            const sel = document.getElementById('selectorEjercicioProgresion');
+            if (!sel) return;
+            const previo = sel.value;
+            const nombresSet = new Set();
+
+            docs.forEach(d => {
+                if (Array.isArray(d.ejerciciosDetalle)) {
+                    d.ejerciciosDetalle.forEach(ej => {
+                        if (ej.nombre && ej.rmEstimado > 0) nombresSet.add(ej.nombre);
+                    });
+                }
+            });
+
+            const listaNombres = Array.from(nombresSet).sort((a, b) => a.localeCompare(b));
+            sel.innerHTML = '';
+            if (listaNombres.length === 0) {
+                sel.innerHTML = '<option value="">-- Completá una sesión de fuerza para ver tu progresión --</option>';
+                return;
+            }
+
+            listaNombres.forEach(nom => {
+                const op = document.createElement('option');
+                op.value = nom;
+                op.text = nom;
+                sel.appendChild(op);
+            });
+
+            if (previo && listaNombres.includes(previo)) sel.value = previo;
+            renderizarGraficoProgresion();
+        }
+
+        window.renderizarGraficoProgresion = function() {
+            const sel = document.getElementById('selectorEjercicioProgresion');
+            const canvas = document.getElementById('chartProgresion');
+            const lblPR = document.getElementById('uiResumenPR');
+            if (!sel || !canvas || !sel.value) return;
+
+            const ejElegido = sel.value;
+            const puntos = [];
+
+            [...historialSesionesGlobal].reverse().forEach(d => {
+                if (!Array.isArray(d.ejerciciosDetalle)) return;
+                const match = d.ejerciciosDetalle.find(e => e.nombre === ejElegido);
+                if (match && match.rmEstimado > 0) {
+                    puntos.push({
+                        fechaStr: new Date(d.fecha).toLocaleDateString('es-AR', { month: 'short', day: 'numeric' }),
+                        rm: match.rmEstimado,
+                        detalle: `${match.peso} ${match.unidad} × ${match.reps}`
+                    });
+                }
+            });
+
+            if (puntos.length === 0) return;
+
+            const mejor = puntos.reduce((max, p) => (p.rm > max.rm ? p : max), puntos[0]);
+            const ultimo = puntos[puntos.length - 1];
+            if (lblPR) {
+                lblPR.innerText = `🏆 PR 1RM est.: ${mejor.rm} kg (${mejor.detalle}) | Última: ${ultimo.rm} kg`;
+            }
+
+            const ctx = canvas.getContext('2d');
+            if (graficoProgresion) graficoProgresion.destroy();
+            graficoProgresion = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: puntos.map(p => p.fechaStr),
+                    datasets: [{
+                        label: '1RM Estimado (kg)',
+                        data: puntos.map(p => p.rm),
+                        borderColor: '#FF9F0A',
+                        backgroundColor: 'rgba(255, 159, 10, 0.16)',
+                        borderWidth: 2.5,
+                        pointBackgroundColor: '#FF9F0A',
+                        pointRadius: 4,
+                        tension: 0.25,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                afterLabel: (ctxItem) => `Mejor serie: ${puntos[ctxItem.dataIndex].detalle}`
+                            }
+                        }
+                    },
+                    scales: {
+                        y: { beginAtZero: false, ticks: { color: '#A1A1A6' }, grid: { color: 'rgba(255, 255, 255, 0.05)' } },
+                        x: { ticks: { color: '#A1A1A6' }, grid: { display: false } }
+                    }
+                }
+            });
+        };
 
         // =========================================================================
         // FUNCIONES DEL EDITOR PRO
@@ -3542,7 +3756,11 @@
             } else if (vista === 'perfil') {
                 document.getElementById('vistaPerfil').classList.remove('oculto');
                 document.getElementById('btnTabPerfil').classList.add('activo');
-                if (graficoVolumen) setTimeout(() => graficoVolumen.resize(), 60);
+                setTimeout(() => {
+                    if (graficoVolumen) graficoVolumen.resize();
+                    if (graficoPeso) graficoPeso.resize();
+                    if (graficoProgresion) graficoProgresion.resize();
+                }, 60);
             }
             window.scrollTo({ top: 0, behavior: 'smooth' });
         };
@@ -3557,6 +3775,8 @@
                 serieActual: 1,
                 horaInicio: Date.now(),
                 volumenAcumulado: 0,
+                resumenEjercicios: {},
+                pasosCompletados: [],
                 segundosTotales: 0
             };
             
@@ -3672,28 +3892,69 @@
             btn.classList.add('animar-exito');
             btn.innerText = "¡Serie Registrada!";
             
-            if(rirSeleccionado !== "calentamiento") {
+            let volSerie = 0;
+            if (rirSeleccionado !== "calentamiento") {
                 if (unidadUsada === 'kg') {
-                    estadoActual.volumenAcumulado += Math.round(repsHechas * pesoUsado);
+                    volSerie = Math.round(repsHechas * pesoUsado);
                 } else if (unidadUsada === 'discos') {
-                    estadoActual.volumenAcumulado += Math.round(repsHechas * (pesoUsado * 5));
+                    volSerie = Math.round(repsHechas * (pesoUsado * 5));
                 }
-                
-                // Sincroniza cambios de peso o reps con la rutina maestra
+                estadoActual.volumenAcumulado += volSerie;
+
+                // Registra la mejor serie efectiva del ejercicio para el gráfico de progresión (1RM)
+                if (unidadUsada === 'kg' || unidadUsada === 'discos') {
+                    const pesoKgEquiv = unidadUsada === 'discos' ? (pesoUsado * 5) : pesoUsado;
+                    if (pesoKgEquiv > 0 && repsHechas > 0) {
+                        const rmEst = repsHechas === 1
+                            ? Math.round(pesoKgEquiv * 10) / 10
+                            : Math.round(pesoKgEquiv * (1 + repsHechas / 30) * 10) / 10;
+
+                        if (!estadoActual.resumenEjercicios) estadoActual.resumenEjercicios = {};
+                        const prev = estadoActual.resumenEjercicios[ejercicio.nombre];
+                        if (!prev || rmEst > prev.rmEstimado) {
+                            estadoActual.resumenEjercicios[ejercicio.nombre] = {
+                                nombre: ejercicio.nombre,
+                                peso: pesoUsado,
+                                reps: repsHechas,
+                                unidad: unidadUsada,
+                                rmEstimado: rmEst
+                            };
+                        }
+                    }
+                }
+
+                // Solo actualiza la meta maestra si superaste peso/reps o cambiaste unidad (no pisa la meta por fatiga)
                 const rutOriginal = misRutinas[estadoActual.idRutina];
                 if (rutOriginal && rutOriginal.ejercicios[idxActual]) {
                     const ejOrig = rutOriginal.ejercicios[idxActual];
-                    if (pesoUsado !== ejOrig.peso || repsHechas !== ejOrig.reps || unidadUsada !== ejOrig.unidad) {
+                    const cambioUnidad = unidadUsada !== (ejOrig.unidad || 'kg');
+                    const subioPeso = pesoUsado > ejOrig.peso;
+                    const subioRepsMismoPeso = (pesoUsado === ejOrig.peso) && (repsHechas > ejOrig.reps);
+
+                    if (cambioUnidad || subioPeso || subioRepsMismoPeso) {
                         ejOrig.peso = pesoUsado;
-                        ejOrig.reps = repsHechas;
                         ejOrig.unidad = unidadUsada;
-                        ejercicio.peso = pesoUsado;
-                        ejercicio.reps = repsHechas;
-                        ejercicio.unidad = unidadUsada;
+                        if (cambioUnidad || subioRepsMismoPeso || repsHechas > ejOrig.reps) {
+                            ejOrig.reps = repsHechas;
+                        }
+                        ejercicio.peso = ejOrig.peso;
+                        ejercicio.reps = ejOrig.reps;
+                        ejercicio.unidad = ejOrig.unidad;
                         guardarRutinasEnNube();
+                        btn.innerText = "🔥 ¡Nueva Meta Guardada!";
+                    } else if (pesoUsado !== ejercicio.peso) {
+                        // Si hoy bajaste el peso, se recuerda solo para el resto de esta sesión sin modificar tu plan maestro
+                        ejercicio.peso = pesoUsado;
                     }
                 }
             }
+
+            if (!Array.isArray(estadoActual.pasosCompletados)) estadoActual.pasosCompletados = [];
+            estadoActual.pasosCompletados.push({
+                idx: idxActual,
+                serie: estadoActual.serieActual,
+                vol: volSerie
+            });
             
             setTimeout(() => {
                 btn.classList.remove('animar-exito');
@@ -3777,11 +4038,75 @@
                 }
             }, 320);
         };
+        window.retrocederPasoEntrenamiento = function() {
+            vibrar('click');
+            detenerTimerEjercicioActivo();
+            clearInterval(temporizador);
+            estadoActual.enDescanso = false;
+
+            const listaEj = estadoActual.datosRutina?.ejercicios || [];
+            if (Array.isArray(estadoActual.pasosCompletados) && estadoActual.pasosCompletados.length > 0) {
+                const ultimoPaso = estadoActual.pasosCompletados.pop();
+                estadoActual.ejercicioIndex = ultimoPaso.idx;
+                estadoActual.serieActual = ultimoPaso.serie;
+                estadoActual.volumenAcumulado = Math.max(0, (estadoActual.volumenAcumulado || 0) - (ultimoPaso.vol || 0));
+            } else if (estadoActual.serieActual > 1) {
+                estadoActual.serieActual--;
+            } else if (estadoActual.ejercicioIndex > 0) {
+                estadoActual.ejercicioIndex--;
+                estadoActual.serieActual = listaEj[estadoActual.ejercicioIndex]?.series || 1;
+            } else {
+                vibrar('error');
+                return;
+            }
+
+            guardarSesionEnLocalStorage();
+            document.getElementById('vistaDescanso').classList.add('oculto');
+            document.getElementById('vistaEntrenamiento').classList.remove('oculto');
+            actualizarUIEjercicio();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        window.saltarEjercicioActual = function() {
+            const listaEj = estadoActual.datosRutina?.ejercicios || [];
+            const idxActual = estadoActual.ejercicioIndex;
+            const ejActual = listaEj[idxActual];
+            if (!ejActual) return;
+
+            const esUltimo = idxActual >= listaEj.length - 1;
+            const msg = esUltimo
+                ? `¿Saltar "${ejActual.nombre}" y finalizar el entrenamiento?`
+                : `¿Saltar "${ejActual.nombre}" y pasar al siguiente ejercicio?`;
+
+            if (!confirm(msg)) return;
+
+            vibrar('click');
+            detenerTimerEjercicioActivo();
+            clearInterval(temporizador);
+            estadoActual.enDescanso = false;
+
+            if (!Array.isArray(estadoActual.pasosCompletados)) estadoActual.pasosCompletados = [];
+            estadoActual.pasosCompletados.push({
+                idx: idxActual,
+                serie: estadoActual.serieActual,
+                vol: 0
+            });
+
+            if (!esUltimo) {
+                estadoActual.ejercicioIndex++;
+                estadoActual.serieActual = 1;
+                guardarSesionEnLocalStorage();
+                actualizarUIEjercicio();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else {
+                mostrarModalFatiga();
+            }
+        };
 
         function reproducirBeep() {
             try {
-                const AudioContext = window.AudioContext || window.webkitAudioContext;
-                const ctx = new AudioContext();
+                const ctx = obtenerAudioContext();
+                if (!ctx) return;
                 function hacerPitido(freq, inicio, dur) {
                     const osc = ctx.createOscillator();
                     const gain = ctx.createGain();
@@ -3834,10 +4159,7 @@
             estadoActual.descansoPausaActiva = textoPausaActiva;
             guardarSesionEnLocalStorage();
             
-            try { 
-                const actx = window.AudioContext || window.webkitAudioContext;
-                if(actx) { const tempCtx = new actx(); tempCtx.resume(); }
-            } catch(e) {}
+            try { obtenerAudioContext(); } catch (e) {}
 
             actualizarRelojUI();
             
@@ -3894,26 +4216,61 @@
             detenerTimerEjercicioActivo();
             document.getElementById('modalFatiga').classList.remove('oculto');
             document.getElementById('inputNotasRutina').value = "";
+
+            const contMetrica = document.getElementById('contenedorMetricaExtra');
+            const lblMetrica = document.getElementById('lblMetricaExtra');
+            const inpMetrica = document.getElementById('inputMetricaExtra');
+            inpMetrica.value = "";
+
+            const nombreRutLow = (estadoActual.datosRutina?.nombre || "").toLowerCase();
+            const catRut = estadoActual.datosRutina?.categoria || "fuerza";
+
+            if (nombreRutLow.includes("ciclismo")) {
+                lblMetrica.innerText = "🚴 Métrica de Ciclismo de Ruta (Opcional)";
+                inpMetrica.placeholder = "Ej: 26.5 km • 26.5 km/h • 90 rpm";
+                contMetrica.classList.remove('oculto');
+            } else if (catRut === "campo") {
+                lblMetrica.innerText = "⚽ Métrica de Campo / Velocidad (Opcional)";
+                inpMetrica.placeholder = "Ej: 5-10-5 en 4.8s • 16 pasadas completas";
+                contMetrica.classList.remove('oculto');
+            } else {
+                contMetrica.classList.add('oculto');
+            }
         };
 
         window.guardarFatigaYFinalizar = async function(nivelFatiga) {
             document.getElementById('modalFatiga').classList.add('oculto');
             const notasUsuario = document.getElementById('inputNotasRutina').value.trim();
+            const metricaExtra = document.getElementById('inputMetricaExtra').value.trim();
             const duracionMin = Math.max(1, segundosTotales / 60);
-            const caloriasQuemadas = Math.round(5.2 * pesoCorporalUsuario * (duracionMin / 60));
+
+            // Cálculo calórico con MET diferenciado según disciplina
+            const nombreRutLow = (estadoActual.datosRutina?.nombre || "").toLowerCase();
+            const catRut = estadoActual.datosRutina?.categoria || "fuerza";
+            let metSesion = 4.5; // Fuerza / Gimnasio
+            if (nombreRutLow.includes("ciclismo")) metSesion = 7.2;
+            else if (catRut === "campo") metSesion = 8.0;
+            else if (catRut === "caminata") metSesion = 3.8;
+            else if (catRut === "movilidad" || catRut === "core") metSesion = 2.8;
+
+            const caloriasQuemadas = Math.round(metSesion * pesoCorporalUsuario * (duracionMin / 60));
+            const ejerciciosDetalle = Object.values(estadoActual.resumenEjercicios || {});
 
             estadoActual.activa = false;
             limpiarSesionDeLocalStorage();
 
             try {
                 await addDoc(collection(db, "usuarios", auth.currentUser.uid, "historial_gym"), {
-                    rutina: estadoActual.datosRutina.nombre, 
-                    fecha: Date.now(), 
-                    duracionMinutos: duracionMin, 
-                    volumen: estadoActual.volumenAcumulado, 
+                    rutina: estadoActual.datosRutina.nombre,
+                    categoria: catRut,
+                    fecha: Date.now(),
+                    duracionMinutos: duracionMin,
+                    volumen: estadoActual.volumenAcumulado,
                     calorias: caloriasQuemadas,
                     fatiga: nivelFatiga,
-                    notas: notasUsuario
+                    notas: notasUsuario,
+                    metricaExtra: metricaExtra,
+                    ejerciciosDetalle: ejerciciosDetalle
                 });
             } catch (e) { console.error(e); }
 
