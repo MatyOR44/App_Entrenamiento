@@ -400,10 +400,29 @@
             40%, 80% { transform: translateX(5px); }
         }
         .animar-error { animation: sacudon 0.4s ease; border-color: var(--peligro) !important; }
+        .toast {
+            position: fixed;
+            top: 18px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-90px);
+            background: rgba(24, 24, 34, 0.96);
+            color: white;
+            border: 1px solid var(--primario);
+            padding: 10px 16px;
+            border-radius: 14px;
+            font-size: 13px;
+            font-weight: 700;
+            z-index: 3000;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.55);
+            transition: transform 0.28s ease;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+        .toast.show { transform: translateX(-50%) translateY(0); }
     </style>
 </head>
 <body>
-
+    <div id="toast-entrenamiento" class="toast"></div>
     <div class="contenedor">
         <h1>⚡ App Entrenamiento Pro</h1>
 
@@ -1357,22 +1376,92 @@ const CODIGOS_MD_DEFAULT = {
         // =========================================================================
         // PROTECCIÓN CONTRA BOTÓN "ATRÁS" Y RECARGA DE PÁGINA ACCIDENTAL
         // =========================================================================
-        function activarEscudoNavegacion() {
+        let escudoAtrasActivo = false;
+        let ultimoToqueAtras = 0;
+        let saliendoDeLaApp = false;
+        let toastEntrenamientoTimer = null;
+
+        function mostrarToast(texto) {
+            const t = document.getElementById('toast-entrenamiento');
+            if (!t) return;
+            t.innerText = texto;
+            t.classList.add('show');
+            clearTimeout(toastEntrenamientoTimer);
+            toastEntrenamientoTimer = setTimeout(() => t.classList.remove('show'), 2100);
+        }
+
+        function activarEscudoNavegacion(forzar = false) {
+            if (escudoAtrasActivo && !forzar) return;
             try {
-                window.history.pushState({ entrenando: true }, "");
+                window.history.pushState({ appEntrenamientoGuard: true }, "");
+                escudoAtrasActivo = true;
             } catch (e) {}
         }
 
-        window.addEventListener('popstate', (event) => {
+        // Se activa al cargar y tras el primer toque en pantalla (requisito de Chrome en Android)
+        document.addEventListener('pointerdown', () => activarEscudoNavegacion(false), { once: true, passive: true });
+        window.addEventListener('load', () => activarEscudoNavegacion(false));
+
+        window.addEventListener('popstate', () => {
+            if (saliendoDeLaApp) return;
+
+            // 1. Si el modal de cierre de entrenamiento está abierto, evita perder el guardado
+            const modalFatiga = document.getElementById('modalFatiga');
+            if (modalFatiga && !modalFatiga.classList.contains('oculto')) {
+                activarEscudoNavegacion(true);
+                vibrar('alerta');
+                mostrarToast("⚠️ Elegí cómo te sentiste para guardar la sesión");
+                return;
+            }
+
+            // 2. Si hay una rutina en curso o descanso activo
             if (estadoActual.activa) {
-                // Intercepta el botón "Atrás" del celular para que no cierre la app
-                activarEscudoNavegacion();
+                activarEscudoNavegacion(true);
                 vibrar('alerta');
                 if (confirm("⚠️ Estás en medio de la rutina. ¿Querés pausar y volver al menú principal? (Tu progreso quedará guardado para retomarlo).")) {
                     pausarYSalirAlMenu();
                 }
-            } else if (!document.getElementById('vistaPreviaRutina').classList.contains('oculto')) {
+                return;
+            }
+
+            // 3. Si está abierto el modal de editar ejercicio en el Editor
+            const modalEdit = document.getElementById('modalEditarEjercicio');
+            if (modalEdit && !modalEdit.classList.contains('oculto')) {
+                cerrarModalEditarEjercicio();
+                activarEscudoNavegacion(true);
+                return;
+            }
+
+            // 4. Si estás en la vista previa de una rutina
+            const vistaPrevia = document.getElementById('vistaPreviaRutina');
+            if (vistaPrevia && !vistaPrevia.classList.contains('oculto')) {
                 cerrarVistaPrevia();
+                activarEscudoNavegacion(true);
+                return;
+            }
+
+            // 5. Si estás en Editor, Cronómetro o Perfil, vuelve a la pestaña Entrenar
+            const appPrincipal = document.getElementById('appPrincipal');
+            const vistaSeleccion = document.getElementById('vistaSeleccion');
+            if (appPrincipal && !appPrincipal.classList.contains('oculto') && vistaSeleccion && vistaSeleccion.classList.contains('oculto')) {
+                cambiarVistaPrincipal('entrenar');
+                if (hiitEstado.corriendo) {
+                    mostrarToast("⏱️ El cronómetro HIIT sigue corriendo");
+                }
+                activarEscudoNavegacion(true);
+                return;
+            }
+
+            // 6. Ya estás en la pantalla principal: pide doble toque dentro de 2 segundos para salir
+            const ahora = Date.now();
+            if (ahora - ultimoToqueAtras < 2000) {
+                saliendoDeLaApp = true;
+                window.history.back();
+            } else {
+                ultimoToqueAtras = ahora;
+                vibrar('click');
+                mostrarToast("⬅️ Tocá Atrás de nuevo para salir");
+                activarEscudoNavegacion(true);
             }
         });
 
