@@ -530,7 +530,53 @@
         .coach-snc-pill.verde { background: rgba(52, 199, 89, 0.18); color: var(--exito); border: 1px solid rgba(52, 199, 89, 0.4); }
         .coach-snc-pill.amarillo { background: rgba(255, 159, 10, 0.18); color: var(--alerta); border: 1px solid rgba(255, 159, 10, 0.4); }
         .coach-snc-pill.rojo { background: rgba(255, 69, 58, 0.18); color: var(--peligro); border: 1px solid rgba(255, 69, 58, 0.45); }
+        /* --- REGISTRO Y RESUMEN DE PARTIDOS DE FÚTBOL --- */
+        .btn-partido-rapido {
+            margin-top: 14px;
+            background: linear-gradient(135deg, rgba(52, 199, 89, 0.2), rgba(255, 159, 10, 0.2));
+            border: 1px solid rgba(52, 199, 89, 0.5);
+            color: #9DF5B3;
+            box-shadow: none;
+            padding: 13px;
+            font-size: 14px;
+        }
+        .historial-item.cat-partido::before { background: var(--alerta); }
+        .stats-partidos-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .stat-partido-box {
+            background: rgba(0, 0, 0, 0.28);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 10px 6px;
+            text-align: center;
+        }
+        .stat-partido-box strong {
+            display: block;
+            font-size: 18px;
+            font-weight: 800;
+            color: var(--alerta);
+        }
+        .stat-partido-box span {
+            font-size: 10px;
+            color: var(--texto-secundario);
+            text-transform: uppercase;
+            font-weight: 700;
+        }
+        .partido-mini-item {
+            background: rgba(0, 0, 0, 0.24);
+            border: 1px solid var(--glass-border);
+            border-left: 3px solid var(--alerta);
+            border-radius: 12px;
+            padding: 10px 12px;
+            margin-bottom: 8px;
+            font-size: 12.5px;
+        }
     </style>
+
 </head>
 <body>
     <div id="toast-entrenamiento" class="toast"></div>
@@ -571,6 +617,10 @@
                     <div class="dias-selector" id="uiSelectorDias"></div>
                     <h2 id="tituloDiaPlan" style="color: var(--primario); font-size: 16px; margin-bottom: 8px;">Rutina de Hoy</h2>
                     <div id="contenedorRutinasHoy"></div>
+
+                    <button type="button" class="btn-principal btn-partido-rapido" onclick="abrirModalPartido()">
+                        ⚽ Registrar Partido de Fútbol
+                    </button>
 
                     <details style="margin-top: 18px;">
                         <summary>Ver todas las sesiones (Entrenamiento Libre)</summary>
@@ -912,6 +962,17 @@
                     <div id="estadoCoachSemanalIA" class="oculto" style="margin-top:12px; font-size:12px; color:#C5C3FF; text-align:center;"></div>
                     <div id="contenedorCoachSemanalIA" class="oculto" style="margin-top:14px;"></div>
                 </div>
+
+                <div class="tarjeta" style="border-top: 3px solid var(--alerta);">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                        <h2 style="margin:0;">⚽ Partidos de Fútbol</h2>
+                        <button type="button" class="btn-principal btn-secundario" style="width:auto; padding:6px 11px; font-size:12px;" onclick="abrirModalPartido()">+ Cargar</button>
+                    </div>
+                    <div id="contenedorResumenPartidos">
+                        <p style="font-size:12.5px; color:var(--texto-secundario); margin:0;">Todavía no registraste partidos.</p>
+                    </div>
+                </div>
+
                 <div class="tarjeta">
                     <h2>📅 Constancia (Mes Actual)</h2>
                     <div class="calendario-grid" style="border-bottom: none; margin-bottom: 5px;">
@@ -1112,6 +1173,101 @@
                         <button class="btn-principal btn-alerta" style="flex: 1;" onclick="sumarTiempo(-15)">-15s</button>
                         <button class="btn-principal btn-alerta" style="flex: 1;" onclick="sumarTiempo(30)">+30s</button>
                         <button class="btn-principal btn-exito" style="flex: 2;" onclick="saltarDescanso()">Saltar ⏭</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MODAL REGISTRAR PARTIDO DE FÚTBOL -->
+            <div id="modalRegistrarPartido" class="modal-overlay oculto">
+                <div class="modal-content" style="text-align: left;">
+                    <h2 style="color: var(--alerta); margin-top: 0;">⚽ Registrar Partido</h2>
+
+                    <div class="form-fila">
+                        <div>
+                            <label class="label-mini">Fecha</label>
+                            <input type="date" id="partidoFecha">
+                        </div>
+                        <div>
+                            <label class="label-mini">Modalidad</label>
+                            <select id="partidoModalidad">
+                                <option value="Fútbol 11">Fútbol 11</option>
+                                <option value="Fútbol 9">Fútbol 9</option>
+                                <option value="Fútbol 7/8">Fútbol 7 / 8</option>
+                                <option value="Fútbol 5 / Futsal">Fútbol 5 / Futsal</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-fila">
+                        <div>
+                            <label class="label-mini">Minutos jugados</label>
+                            <input type="number" id="partidoMinutos" value="90" min="5" max="150">
+                        </div>
+                        <div>
+                            <label class="label-mini">Superficie</label>
+                            <select id="partidoSuperficie">
+                                <option value="Césped natural">Césped natural</option>
+                                <option value="Sintético">Sintético</option>
+                                <option value="Cancha dura / Futsal">Cancha dura / Futsal</option>
+                                <option value="Tierra">Tierra</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <label class="label-mini">Rival / Torneo (Opcional)</label>
+                    <input type="text" id="partidoRival" placeholder="Ej: vs. Deportivo Sur • Fecha 5">
+
+                    <div class="form-fila">
+                        <div>
+                            <label class="label-mini">Resultado</label>
+                            <select id="partidoResultado">
+                                <option value="">Sin indicar</option>
+                                <option value="Victoria">✅ Victoria</option>
+                                <option value="Empate">➖ Empate</option>
+                                <option value="Derrota">❌ Derrota</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="label-mini">Goles</label>
+                            <input type="number" id="partidoGoles" value="0" min="0" max="20">
+                        </div>
+                        <div>
+                            <label class="label-mini">Asist.</label>
+                            <input type="number" id="partidoAsistencias" value="0" min="0" max="20">
+                        </div>
+                    </div>
+
+                    <div class="form-fila">
+                        <div>
+                            <label class="label-mini">Desgaste (RPE 1-10)</label>
+                            <select id="partidoRpe">
+                                <option value="5">5 - Suave</option>
+                                <option value="6">6 - Moderado</option>
+                                <option value="7">7 - Exigente</option>
+                                <option value="8" selected>8 - Muy exigente</option>
+                                <option value="9">9 - Al límite</option>
+                                <option value="10">10 - Máximo</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="label-mini">Kcal reloj (Opc.)</label>
+                            <input type="number" id="partidoKcalManual" placeholder="Auto" min="50" max="3000">
+                        </div>
+                    </div>
+
+                    <label class="label-mini">¿Cómo quedaron tus piernas / SNC?</label>
+                    <select id="partidoFatiga">
+                        <option value="😐 Sólido">😐 Sólido / Desgaste normal</option>
+                        <option value="😫 Agotado">😫 Piernas muy cargadas / Agotado</option>
+                        <option value="🦍 Modo Bestia">🦍 Sobrado / Modo Bestia</option>
+                    </select>
+
+                    <label class="label-mini">Notas o molestias (Opcional)</label>
+                    <textarea id="partidoNotas" rows="2" placeholder="Ej: Cancha pesada, se me cargó un poco el posterior derecho..."></textarea>
+
+                    <div style="display:flex; gap:10px; margin-top:6px;">
+                        <button type="button" id="btnGuardarPartido" class="btn-principal btn-exito" onclick="guardarPartidoFutbol()">💾 Guardar Partido</button>
+                        <button type="button" class="btn-principal btn-secundario" onclick="cerrarModalPartido()">Cancelar</button>
                     </div>
                 </div>
             </div>
@@ -1616,6 +1772,12 @@ const CODIGOS_MD_DEFAULT = {
                 activarEscudoNavegacion(true);
                 vibrar('alerta');
                 mostrarToast("⚠️ Elegí cómo te sentiste para guardar la sesión");
+                return;
+            }
+        const modalPartido = document.getElementById('modalRegistrarPartido');
+            if (modalPartido && !modalPartido.classList.contains('oculto')) {
+                cerrarModalPartido();
+                activarEscudoNavegacion(true);
                 return;
             }
 
@@ -3090,7 +3252,8 @@ Reglas:
                         kcal: s.calorias || 0,
                         fatiga: s.fatiga || '',
                         notas: s.notas || '',
-                        metrica: s.metricaExtra || ''
+                        metrica: s.metricaExtra || '',
+                        partido: s.datosPartido || null
                     }));
 
                 // Historial compacto de 1RM por ejercicio (últimos 30 días) para detectar estancamientos
@@ -3140,7 +3303,7 @@ Reglas:
                     .map(p => `${new Date(p.fecha).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric' })}: ${p.peso}kg`);
 
                 const prompt = `Sos Head Coach de preparación física de fútbol, fuerza y nutrición deportiva en Argentina.
-Analizá los datos reales del atleta (peso actual ${pesoCorporalUsuario} kg, dobles turnos de fuerza + campo/ciclismo):
+Analizá los datos reales del atleta (peso actual ${pesoCorporalUsuario} kg, dobles turnos de fuerza + campo/ciclismo + partidos de fútbol; si jugó partidos recientes con cat "partido", contemplá los minutos, la superficie y el RPE en el desgaste de piernas/SNC antes de sugerir subir cargas en tren inferior):
 
 1) Sesiones últimos 14 días:
 ${JSON.stringify(sesiones14d)}
@@ -3810,7 +3973,8 @@ Devolvé SOLO JSON válido, concreto y accionable (sin relleno genérico, usando
                 
                 docs.slice(0, 6).forEach(data => {
                     const fechaStr = new Date(data.fecha).toLocaleDateString('es-AR', { weekday: 'short', month: 'short', day: 'numeric' });
-                    const volumenCarga = data.volumen ? `${data.volumen} kg` : 'Completado';
+                    const esPartido = data.categoria === 'partido';
+                    const volumenCarga = data.volumen ? `${data.volumen} kg` : (esPartido ? `⚽ ${Math.round(data.duracionMinutos || 0)}'` : 'Completado');
                     const calorias = data.calorias ? `🔥 ${data.calorias} kcal` : '';
                     
                     let htmlNota = '';
@@ -3824,7 +3988,7 @@ Devolvé SOLO JSON válido, concreto y accionable (sin relleno genérico, usando
                         : '';   
 
                     contenedor.innerHTML += `
-                        <div class="historial-item">
+                        <div class="historial-item ${esPartido ? 'cat-partido' : ''}">
                             <div class="historial-info" style="flex:1;">
                                 <strong style="font-size:14.5px; color:white;">${data.rutina}</strong>
                                 <p>📅 ${fechaStr} | ⏱️ ${Math.round(data.duracionMinutos)} min <span style="color:var(--alerta); margin-left:5px;">${calorias}</span></p>
@@ -3848,6 +4012,7 @@ Devolvé SOLO JSON válido, concreto y accionable (sin relleno genérico, usando
                 renderizarGraficoVolumen(labelsGrafico, dataGrafico);
                 renderizarCalendario(docs);
                 actualizarSelectorProgresion(docs);
+                renderizarResumenPartidos(docs);
             });
         }
 
@@ -3856,6 +4021,145 @@ Devolvé SOLO JSON válido, concreto y accionable (sin relleno genérico, usando
                 deleteDoc(doc(db, "usuarios", auth.currentUser.uid, "historial_gym", docId));
             }
         };
+        // =========================================================================
+        // REGISTRO Y RESUMEN DE PARTIDOS DE FÚTBOL
+        // =========================================================================
+        function obtenerFechaHoyLocalISO() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        window.abrirModalPartido = function() {
+            vibrar('click');
+            document.getElementById('partidoFecha').value = obtenerFechaHoyLocalISO();
+            document.getElementById('partidoModalidad').value = 'Fútbol 11';
+            document.getElementById('partidoMinutos').value = '90';
+            document.getElementById('partidoSuperficie').value = 'Césped natural';
+            document.getElementById('partidoRival').value = '';
+            document.getElementById('partidoResultado').value = '';
+            document.getElementById('partidoGoles').value = '0';
+            document.getElementById('partidoAsistencias').value = '0';
+            document.getElementById('partidoRpe').value = '8';
+            document.getElementById('partidoKcalManual').value = '';
+            document.getElementById('partidoFatiga').value = '😐 Sólido';
+            document.getElementById('partidoNotas').value = '';
+            document.getElementById('modalRegistrarPartido').classList.remove('oculto');
+        };
+
+        window.cerrarModalPartido = function() {
+            document.getElementById('modalRegistrarPartido').classList.add('oculto');
+        };
+
+        window.guardarPartidoFutbol = async function() {
+            if (!auth.currentUser) return;
+            const fechaStr = document.getElementById('partidoFecha').value;
+            const modalidad = document.getElementById('partidoModalidad').value;
+            const minutos = parseInt(document.getElementById('partidoMinutos').value) || 0;
+            const superficie = document.getElementById('partidoSuperficie').value;
+            const rival = document.getElementById('partidoRival').value.trim();
+            const resultado = document.getElementById('partidoResultado').value;
+            const goles = Math.max(0, parseInt(document.getElementById('partidoGoles').value) || 0);
+            const asistencias = Math.max(0, parseInt(document.getElementById('partidoAsistencias').value) || 0);
+            const rpe = parseInt(document.getElementById('partidoRpe').value) || 8;
+            const kcalManual = parseInt(document.getElementById('partidoKcalManual').value) || 0;
+            const fatiga = document.getElementById('partidoFatiga').value;
+            const notas = document.getElementById('partidoNotas').value.trim();
+
+            if (!fechaStr || minutos < 5) {
+                alert("Ingresá una fecha y la cantidad de minutos jugados.");
+                return;
+            }
+
+            // Timestamp seguro en hora local (si es hoy usa hora actual; si es día anterior usa 18:00 local)
+            const timestampFecha = (fechaStr === obtenerFechaHoyLocalISO())
+                ? Date.now()
+                : new Date(`${fechaStr}T18:00:00`).getTime();
+
+            // Cálculo calórico por MET según modalidad y desgaste RPE (salvo que cargues calorías del reloj)
+            let metBase = 8.5;
+            if (modalidad.includes('5')) metBase = 9.2;
+            else if (modalidad.includes('7')) metBase = 8.8;
+            const factorRpe = 0.72 + (rpe * 0.035);
+            const calorias = kcalManual > 0
+                ? kcalManual
+                : Math.round(metBase * factorRpe * pesoCorporalUsuario * (minutos / 60));
+
+            const partesMetrica = [superficie, `RPE ${rpe}/10`];
+            if (resultado) partesMetrica.push(resultado);
+            if (goles > 0 || asistencias > 0) partesMetrica.push(`${goles}G / ${asistencias}A`);
+
+            const tituloRutina = `⚽ Partido (${modalidad})${rival ? ` · ${rival}` : ''}`;
+
+            const btn = document.getElementById('btnGuardarPartido');
+            btn.disabled = true;
+            try {
+                await addDoc(collection(db, "usuarios", auth.currentUser.uid, "historial_gym"), {
+                    rutina: tituloRutina,
+                    categoria: "partido",
+                    fecha: timestampFecha,
+                    duracionMinutos: minutos,
+                    volumen: 0,
+                    calorias: calorias,
+                    fatiga: fatiga,
+                    notas: notas,
+                    metricaExtra: partesMetrica.join(' • '),
+                    ejerciciosDetalle: [],
+                    datosPartido: {
+                        modalidad, superficie, rival, resultado, goles, asistencias, rpe
+                    }
+                });
+                cerrarModalPartido();
+                vibrar('exito');
+                mostrarToast(`⚽ Partido guardado (🔥 ${calorias} kcal)`);
+            } catch (e) {
+                console.error(e);
+                alert("No se pudo guardar el partido. Revisá tu conexión.");
+            } finally {
+                btn.disabled = false;
+            }
+        };
+
+        function renderizarResumenPartidos(docs) {
+            const cont = document.getElementById('contenedorResumenPartidos');
+            if (!cont) return;
+            const partidos = docs.filter(d => d.categoria === 'partido');
+            if (partidos.length === 0) {
+                cont.innerHTML = `<p style="font-size:12.5px; color:var(--texto-secundario); margin:0;">Todavía no registraste partidos. Usá el botón <b>⚽ Registrar Partido</b> en la pestaña Entrenar.</p>`;
+                return;
+            }
+
+            const totalMin = partidos.reduce((acc, p) => acc + Math.round(p.duracionMinutos || 0), 0);
+            const totalGoles = partidos.reduce((acc, p) => acc + (p.datosPartido?.goles || 0), 0);
+            const totalAsist = partidos.reduce((acc, p) => acc + (p.datosPartido?.asistencias || 0), 0);
+            const rpes = partidos.map(p => p.datosPartido?.rpe).filter(r => r > 0);
+            const rpeProm = rpes.length ? (rpes.reduce((a, b) => a + b, 0) / rpes.length).toFixed(1) : '-';
+
+            const ultimosHtml = partidos.slice(0, 4).map(p => {
+                const fechaStr = new Date(p.fecha).toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric', month: 'short' });
+                return `
+                    <div class="partido-mini-item">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                            <strong style="color:white;">${escaparHtml(p.rutina)}</strong>
+                            <span style="font-size:11px; color:var(--alerta); font-weight:700;">${Math.round(p.duracionMinutos || 0)} min</span>
+                        </div>
+                        <div style="font-size:11.5px; color:var(--texto-secundario); margin-top:3px;">
+                            📅 ${fechaStr} • 🔥 ${p.calorias || 0} kcal ${p.metricaExtra ? `• ${escaparHtml(p.metricaExtra)}` : ''}
+                        </div>
+                        ${p.notas ? `<div style="font-size:11.5px; color:#ccc; font-style:italic; margin-top:4px;">"${escaparHtml(p.notas)}"</div>` : ''}
+                    </div>
+                `;
+            }).join('');
+
+            cont.innerHTML = `
+                <div class="stats-partidos-grid">
+                    <div class="stat-partido-box"><strong>${partidos.length}</strong><span>Partidos</span></div>
+                    <div class="stat-partido-box"><strong>${totalMin}'</strong><span>Minutos</span></div>
+                    <div class="stat-partido-box"><strong>${totalGoles}/${totalAsist}</strong><span>Gol/Asist</span></div>
+                    <div class="stat-partido-box"><strong>${rpeProm}</strong><span>RPE Prom</span></div>
+                </div>
+                ${ultimosHtml}
+            `;
+        }
 
         function renderizarCalendario(entrenamientos) {
             const contenedor = document.getElementById('calendarioDias');
