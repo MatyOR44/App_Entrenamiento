@@ -419,6 +419,117 @@
             white-space: nowrap;
         }
         .toast.show { transform: translateX(-50%) translateY(0); }
+        /* --- FICHA TÉCNICA PRO IA + VIDEO + COACH EN VIVO --- */
+        .guia-header-pro {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--glass-border);
+            border-radius: 14px;
+            padding: 12px;
+            margin-bottom: 12px;
+        }
+        .guia-tags-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .guia-tag-pill {
+            font-size: 11px;
+            font-weight: 800;
+            padding: 4px 9px;
+            border-radius: 8px;
+            letter-spacing: 0.2px;
+        }
+        .guia-tag-pill.tempo { background: rgba(255, 159, 10, 0.16); color: var(--alerta); border: 1px solid rgba(255, 159, 10, 0.35); }
+        .guia-tag-pill.musculo { background: rgba(0, 122, 255, 0.18); color: #70B5FF; border: 1px solid rgba(0, 122, 255, 0.4); }
+        .guia-tag-pill.rir { background: rgba(52, 199, 89, 0.16); color: var(--exito); border: 1px solid rgba(52, 199, 89, 0.35); }
+        .btn-video-yt {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 10px 12px;
+            border-radius: 12px;
+            background: rgba(255, 69, 58, 0.16);
+            border: 1px solid rgba(255, 69, 58, 0.45);
+            color: #FF8A82;
+            font-size: 12.5px;
+            font-weight: 700;
+            text-decoration: none;
+            transition: filter 0.2s;
+        }
+        .btn-video-yt:active { filter: brightness(1.15); }
+        .guia-img-custom {
+            max-width: 100%;
+            max-height: 210px;
+            border-radius: 12px;
+            border: 1px solid var(--glass-border);
+            object-fit: contain;
+        }
+        .guia-lista-puntos {
+            margin: 4px 0 0 0;
+            padding-left: 16px;
+            color: var(--texto-secundario);
+            line-height: 1.45;
+        }
+        .guia-lista-puntos li { margin-bottom: 4px; }
+        .coach-ej-box {
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px dashed var(--glass-border);
+        }
+        .coach-ej-resp {
+            margin-top: 10px;
+            padding: 11px 12px;
+            border-radius: 12px;
+            background: rgba(94, 92, 230, 0.12);
+            border: 1px solid rgba(94, 92, 230, 0.4);
+            font-size: 12.5px;
+            color: var(--texto);
+            line-height: 1.45;
+        }
+        /* --- ADAPTADOR EN VIVO + COACH SEMANAL IA --- */
+        .chips-rapidos-ia {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 10px;
+        }
+        .chip-ia {
+            background: rgba(94, 92, 230, 0.16);
+            border: 1px solid rgba(94, 92, 230, 0.45);
+            color: #C5C3FF;
+            padding: 6px 10px;
+            border-radius: 12px;
+            font-size: 11.5px;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+        }
+        .banner-adaptada {
+            background: rgba(94, 92, 230, 0.14);
+            border: 1px solid rgba(94, 92, 230, 0.45);
+            border-radius: 12px;
+            padding: 10px 12px;
+            margin-bottom: 12px;
+            font-size: 12px;
+            color: var(--texto);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+        .coach-snc-pill {
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            padding: 4px 10px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+        }
+        .coach-snc-pill.verde { background: rgba(52, 199, 89, 0.18); color: var(--exito); border: 1px solid rgba(52, 199, 89, 0.4); }
+        .coach-snc-pill.amarillo { background: rgba(255, 159, 10, 0.18); color: var(--alerta); border: 1px solid rgba(255, 159, 10, 0.4); }
+        .coach-snc-pill.rojo { background: rgba(255, 69, 58, 0.18); color: var(--peligro); border: 1px solid rgba(255, 69, 58, 0.45); }
     </style>
 </head>
 <body>
@@ -485,7 +596,13 @@
                     </div>
                     <h2 id="previaTituloRutina" style="font-size:22px; margin-bottom:6px;">Nombre de Rutina</h2>
                     <p id="previaSubtituloInfo" style="font-size:12.5px; color:var(--texto-secundario); margin-top:0; margin-bottom:18px;"></p>
-
+                    <div id="bannerRutinaAdaptadaPrevia" class="banner-adaptada oculto">
+                        <span id="txtBannerAdaptadaPrevia" style="flex:1; line-height:1.4;"></span>
+                        <button type="button" class="btn-principal btn-secundario" style="width:auto; padding:6px 10px; font-size:11px;" onclick="restaurarPreviaOriginal()">↺ Original</button>
+                    </div>
+                    <button type="button" class="btn-guia-tecnica" style="margin-bottom: 14px;" onclick="abrirModalAdaptarSesion('previa')">
+                        <span>✨ Adaptar esta sesión con IA (lluvia, molestia, tiempo)</span>
+                    </button>
                     <div id="contenedorListaPrevia" style="max-height: 55vh; overflow-y: auto; padding-right: 4px; margin-bottom: 20px;"></div>
 
                     <button class="btn-principal btn-exito" style="margin-bottom: 10px;" onclick="confirmarEIniciarRutina()">🚀 Comenzar Primer Ejercicio</button>
@@ -781,6 +898,20 @@
                     <button class="btn-principal" onclick="guardarPerfil()">💾 Guardar Perfil</button>
                 </div>
 
+                <div class="tarjeta" style="border-top: 3px solid var(--secundario);">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+                        <h2 style="margin:0;">🧠 Coach Semanal Inteligente</h2>
+                        <span id="fechaUltimoCoachIA" style="font-size:11px; color:var(--texto-secundario);"></span>
+                    </div>
+                    <p style="font-size: 12px; color: var(--texto-secundario); margin-top: 0; margin-bottom: 12px; line-height: 1.45;">
+                        Cruza tus últimos 14 días de entrenamiento (tonelaje, 1RM, fatiga y notas) con tus calorías, proteínas e hidratación de App Alimentación Pro.
+                    </p>
+                    <button type="button" id="btnAnalizarSemanaIA" class="btn-principal" style="background:linear-gradient(135deg, var(--secundario), #4341C7); box-shadow:0 4px 14px rgba(94,92,230,0.3); padding:13px;" onclick="analizarSemanaCoachIA()">
+                        🤖 Analizar mi semana (Fuerza + Nutrición)
+                    </button>
+                    <div id="estadoCoachSemanalIA" class="oculto" style="margin-top:12px; font-size:12px; color:#C5C3FF; text-align:center;"></div>
+                    <div id="contenedorCoachSemanalIA" class="oculto" style="margin-top:14px;"></div>
+                </div>
                 <div class="tarjeta">
                     <h2>📅 Constancia (Mes Actual)</h2>
                     <div class="calendario-grid" style="border-bottom: none; margin-bottom: 5px;">
@@ -815,6 +946,24 @@
                         <canvas id="chartProgresion"></canvas>
                     </div>
                 </div>
+                <div class="tarjeta" style="border-top: 3px solid var(--secundario);">
+                    <h2>🤖 Coach IA (Gemini API)</h2>
+                    <p style="font-size: 12px; color: var(--texto-secundario); margin-top: -8px; margin-bottom: 12px;">
+                        Usa la misma API Key de tu App Alimentación Pro en este navegador. Si ya la cargaste allá, se detecta automáticamente.
+                    </p>
+                    <label class="label-mini">API Key de Google AI Studio</label>
+                    <input type="password" id="inputGeminiKeyGym" placeholder="Pegá tu clave (AIza...)">
+                    <label class="label-mini">Modelo</label>
+                    <select id="selectGeminiModelGym">
+                        <option value="gemini-3.8-flash">Gemini 3.8 Flash (Recomendado)</option>
+                        <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (Más rápido)</option>
+                    </select>
+                    <p id="estadoGeminiKeyGym" style="font-size:11.5px; color:var(--texto-secundario); margin:-4px 0 12px 0;">⚪ Sin API Key configurada.</p>
+                    <div style="display:flex; gap:8px;">
+                        <button type="button" class="btn-principal" style="flex:2; padding:12px; font-size:13.5px; background:linear-gradient(135deg, var(--secundario), #4341C7);" onclick="guardarConfigIAGym()">💾 Guardar en este Celular</button>
+                        <button type="button" class="btn-principal btn-peligro" style="flex:1; padding:12px; font-size:13px; background:transparent; border:1px solid var(--peligro); box-shadow:none; color:var(--peligro);" onclick="borrarConfigIAGym()">🗑️ Borrar</button>
+                    </div>
+                </div>
                 <button class="btn-principal btn-peligro" style="background: transparent; border: 1px solid var(--peligro); box-shadow: none; margin-top: 10px;" onclick="cerrarSesion()">🚪 Cerrar Sesión</button>
             </div>
 
@@ -840,30 +989,49 @@
                     </div>
 
                     <!-- BOTÓN RENOMBRADO A "INFORMACIÓN DEL EJERCICIO" -->
-                    <button id="btnToggleGuia" class="btn-guia-tecnica" onclick="toggleGuiaTecnica()">
-                        <span>ℹ️ Información del ejercicio</span>
-                    </button>
+                    <div style="display:flex; gap:8px; margin-bottom:16px;">
+                        <button id="btnToggleGuia" class="btn-guia-tecnica" style="flex:1.4; margin-bottom:0;" onclick="toggleGuiaTecnica()">
+                            <span>ℹ️ Información del ejercicio</span>
+                        </button>
+                        <button type="button" class="btn-guia-tecnica" style="flex:1; margin-bottom:0; background:rgba(255,159,10,0.14); border-color:rgba(255,159,10,0.45); color:var(--alerta);" onclick="abrirModalAdaptarSesion('activo')">
+                            <span>✨ Adaptar hoy</span>
+                        </button>
+                    </div>
 
                     <!-- PANEL DESPLEGABLE CON IMAGEN ESTÁTICA DEL MODELO Y TÉCNICA INDIVIDUAL -->
                     <div id="panelGuiaEjercicio" class="panel-guia-tecnica oculto">
-                        <div class="escenario-ilustracion">
-                            <span id="uiGuiaTempo" class="badge-tempo">Tempo: 2-0-1-0</span>
-                            <span id="uiGuiaMusculo" class="badge-musculo-focal">Músculo Focal</span>
-                            <div id="contenedorIlustracionEstatica"></div>
+                        <div class="guia-header-pro">
+                            <div class="guia-tags-row">
+                                <span id="uiGuiaTempo" class="guia-tag-pill tempo">⏱️ Tempo</span>
+                                <span id="uiGuiaMusculo" class="guia-tag-pill musculo">🎯 Músculo</span>
+                                <span id="uiGuiaRir" class="guia-tag-pill rir">🔥 RIR</span>
+                            </div>
+                            <div id="uiGuiaSecundarios" style="font-size:11.5px; color:var(--texto-secundario); margin-top:6px;"></div>
                         </div>
-                        <div class="guia-grid">
-                            <div class="guia-item">
-                                <strong id="lblTituloPosturaGuia">📐 Postura y Posición Inicial</strong>
-                                <span id="uiGuiaPostura"></span>
+
+                        <div id="contenedorImagenCustomGuia" class="oculto" style="margin-bottom:12px; text-align:center;"></div>
+
+                        <div style="display:flex; gap:8px; margin-bottom:12px;">
+                            <a id="btnVideoEjercicioYT" href="#" target="_blank" rel="noopener noreferrer" class="btn-video-yt" style="flex:1.5;">
+                                ▶️ Ver en YouTube
+                            </a>
+                            <button type="button" id="btnGenerarGuiaIA" class="btn-principal btn-secundario" style="flex:1; padding:10px 8px; font-size:12px; border-color:rgba(94,92,230,0.5); color:#C5C3FF;" onclick="generarFichaTecnicaIA(true)">
+                                ✨ Ficha Pro IA
+                            </button>
+                        </div>
+
+                        <div id="estadoGuiaIA" class="oculto" style="font-size:12px; color:#C5C3FF; background:rgba(94,92,230,0.14); border:1px solid rgba(94,92,230,0.35); padding:9px 12px; border-radius:10px; margin-bottom:12px; text-align:center;"></div>
+
+                        <div id="contenedorBloquesGuia" class="guia-grid"></div>
+
+                        <!-- MINI-CONSULTA EN VIVO AL COACH IA SOBRE ESTE EJERCICIO -->
+                        <div class="coach-ej-box">
+                            <span class="label-mini" style="color:#C5C3FF; margin-bottom:6px;">💬 Dudas o molestias en este ejercicio</span>
+                            <div style="display:flex; gap:6px;">
+                                <input type="text" id="inputConsultaEj" placeholder="Ej: me molesta la muñeca / ¿banco a 30° o 45°?" style="margin-bottom:0; padding:10px 12px; font-size:13px;" onkeydown="if(event.key==='Enter') consultarCoachEjercicioIA()">
+                                <button type="button" class="btn-principal" style="width:auto; padding:10px 14px; font-size:13px; background:linear-gradient(135deg, var(--secundario), #4341C7); box-shadow:none;" onclick="consultarCoachEjercicioIA()">Enviar</button>
                             </div>
-                            <div class="guia-item" style="border-left-color: var(--alerta);">
-                                <strong>✊ Agarre / Calzado y Recorrido</strong>
-                                <span id="uiGuiaAgarre"></span>
-                            </div>
-                            <div class="guia-item" style="border-left-color: var(--exito);">
-                                <strong>⚡ Clave Biomecánica de Ejecución</strong>
-                                <span id="uiGuiaClave"></span>
-                            </div>
+                            <div id="respuestaCoachEj" class="coach-ej-resp oculto"></div>
                         </div>
                     </div>
 
@@ -944,6 +1112,33 @@
                         <button class="btn-principal btn-alerta" style="flex: 1;" onclick="sumarTiempo(-15)">-15s</button>
                         <button class="btn-principal btn-alerta" style="flex: 1;" onclick="sumarTiempo(30)">+30s</button>
                         <button class="btn-principal btn-exito" style="flex: 2;" onclick="saltarDescanso()">Saltar ⏭</button>
+                    </div>
+                </div>
+            </div>
+
+
+            <!-- MODAL ADAPTADOR DE SESIÓN EN VIVO CON IA -->
+            <div id="modalAdaptarSesion" class="modal-overlay oculto">
+                <div class="modal-content" style="text-align: left;">
+                    <h2 style="color: #C5C3FF; margin-top: 0;">✨ Adaptador de Sesión IA</h2>
+                    <p id="subtituloModalAdaptar" style="font-size: 12.5px; color: var(--texto-secundario); margin-top: -6px; margin-bottom: 12px; line-height: 1.4;">
+                        Contale a Gemini qué imprevisto tenés hoy. Adapta la rutina solo para esta sesión sin modificar tu Plan Maestro.
+                    </p>
+
+                    <div class="chips-rapidos-ia">
+                        <button type="button" class="chip-ia" onclick="setMotivoAdaptar('Llueve y no puedo salir a la quinta; convertir a sesión indoor en casa')">🌧️ Lluvia (Indoor)</button>
+                        <button type="button" class="chip-ia" onclick="setMotivoAdaptar('Solo tengo 35 minutos: recortar volumen y priorizar ejercicios clave')">⏱️ Solo 35 min</button>
+                        <button type="button" class="chip-ia" onclick="setMotivoAdaptar('Dormí mal / mucha fatiga de SNC: bajar intensidad y volumen hoy')">😫 Fatiga / SNC</button>
+                        <button type="button" class="chip-ia" onclick="setMotivoAdaptar('Molestia en ')">🩹 Molestia...</button>
+                    </div>
+
+                    <textarea id="inputMotivoAdaptar" rows="3" placeholder="Ej: me tira el isquio derecho / llueve / solo tengo 30 minutos..."></textarea>
+
+                    <div id="estadoModalAdaptar" class="oculto" style="font-size:12px; color:#C5C3FF; background:rgba(94,92,230,0.14); border:1px solid rgba(94,92,230,0.35); padding:9px 12px; border-radius:10px; margin-bottom:10px; text-align:center;"></div>
+
+                    <div style="display:flex; gap:10px;">
+                        <button type="button" id="btnEjecutarAdaptar" class="btn-principal" style="flex:1.6; background:linear-gradient(135deg, var(--secundario), #4341C7);" onclick="ejecutarAdaptacionSesionIA()">🤖 Adaptar Sesión</button>
+                        <button type="button" class="btn-principal btn-secundario" style="flex:1;" onclick="cerrarModalAdaptarSesion()">Cancelar</button>
                     </div>
                 </div>
             </div>
@@ -1070,7 +1265,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
         import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, updateDoc, collection, addDoc, query, orderBy, limit, onSnapshot, deleteDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+        import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, addDoc, query, orderBy, limit, onSnapshot, deleteDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyDYNhDmk3lT6ol7FjFPb3Cv121SdQQU6eU",
@@ -1087,6 +1282,16 @@
 
         const VERSION_PLAN_MAESTRO = "2026_PRO_V8_PRETEMPORADA_UNIFICADA";
         const STORAGE_KEY_SESION = "gym_pro_sesion_activa_v8";
+        const GEMINI_KEY_STORAGE = "app_macros_gemini_api_key";
+        const GEMINI_MODEL_STORAGE = "app_macros_gemini_model";
+        let guiasTecnicasIA = {};
+        let generandoGuiaIA = false;
+        let rutinaAdaptadaTemporal = null;
+        let modoAdaptadorIA = 'previa';
+        let ultimoAnalisisCoachIA = null;
+
+        const escaparHtml = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        const claveGuiaEjercicio = nom => (nom || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
 
         const CLAVES_OBSOLETAS = [
         "push_1_1", "push_1_2", "pull_1", "legs", "legs_1",
@@ -1414,6 +1619,12 @@ const CODIGOS_MD_DEFAULT = {
                 return;
             }
 
+            const modalAdaptar = document.getElementById('modalAdaptarSesion');
+        if (modalAdaptar && !modalAdaptar.classList.contains('oculto')) {
+            cerrarModalAdaptarSesion();
+            activarEscudoNavegacion(true);
+            return;
+        }
             // 2. Si hay una rutina en curso o descanso activo
             if (estadoActual.activa) {
                 activarEscudoNavegacion(true);
@@ -2385,12 +2596,585 @@ const CODIGOS_MD_DEFAULT = {
             };
         }
 
+        function cargarConfigIAGym() {
+            const key = localStorage.getItem(GEMINI_KEY_STORAGE) || '';
+            const guard = localStorage.getItem(GEMINI_MODEL_STORAGE) || '';
+            const sel = document.getElementById('selectGeminiModelGym');
+            const opciones = sel ? [...sel.options].map(o => o.value) : ['gemini-3.8-flash'];
+            const mod = opciones.includes(guard) ? guard : 'gemini-3.8-flash';
+            if (guard && guard !== mod) localStorage.setItem(GEMINI_MODEL_STORAGE, mod);
+            if (document.getElementById('inputGeminiKeyGym')) document.getElementById('inputGeminiKeyGym').value = key;
+            if (sel) sel.value = mod;
+            const lbl = document.getElementById('estadoGeminiKeyGym');
+            if (lbl) {
+                lbl.innerText = key ? `🟢 API Key activa en este dispositivo (${key.slice(0, 6)}...${key.slice(-4)}).` : '⚪ Sin API Key configurada en este dispositivo.';
+                lbl.style.color = key ? 'var(--exito)' : 'var(--texto-secundario)';
+            }
+        }
+
+        window.guardarConfigIAGym = function() {
+            const k = document.getElementById('inputGeminiKeyGym').value.trim();
+            if (!k) return alert("Pegá tu API Key de Google AI Studio primero.");
+            localStorage.setItem(GEMINI_KEY_STORAGE, k);
+            localStorage.setItem(GEMINI_MODEL_STORAGE, document.getElementById('selectGeminiModelGym').value);
+            cargarConfigIAGym();
+            mostrarToast("🤖 Gemini API configurada");
+        };
+
+        window.borrarConfigIAGym = function() {
+            if (!confirm("¿Borrar la API Key de Gemini de este dispositivo?")) return;
+            localStorage.removeItem(GEMINI_KEY_STORAGE);
+            document.getElementById('inputGeminiKeyGym').value = '';
+            cargarConfigIAGym();
+            mostrarToast("🗑️ API Key eliminada");
+        };
+
+        async function llamarGeminiJSON(apiKey, prompt) {
+            const guard = localStorage.getItem(GEMINI_MODEL_STORAGE) || '';
+            const obsoletos = ['gemini-2.0-flash', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+            const pref = (!guard || obsoletos.includes(guard)) ? 'gemini-3.8-flash' : guard;
+            const mods = [pref, 'gemini-3.8-flash', 'gemini-3.5-flash-lite'].filter((v, i, a) => a.indexOf(v) === i);
+            let lastErr = null;
+            for (const m of mods) {
+                for (let intento = 0; intento < 2; intento++) {
+                    try {
+                        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                contents: [{ parts: [{ text: prompt }] }],
+                                generationConfig: { temperature: 0.2, responseMimeType: "application/json" }
+                            })
+                        });
+                        const j = await resp.json();
+                        if (!resp.ok) { const e = new Error(j?.error?.message || `HTTP ${resp.status}`); e.status = resp.status; throw e; }
+                        return JSON.parse((j?.candidates?.[0]?.content?.parts?.[0]?.text || '').replace(/```json|```/g, '').trim());
+                    } catch (e) {
+                        lastErr = e;
+                        const msg = String(e.message).toLowerCase();
+                        const saturado = e.status === 503 || e.status === 429 || msg.includes('high demand') || msg.includes('overloaded');
+                        const noDisponible = e.status === 404 || msg.includes('not found') || msg.includes('no longer available');
+                        if (saturado && intento === 0) { await new Promise(r => setTimeout(r, 1500)); continue; }
+                        if (saturado || noDisponible) break;
+                        throw e;
+                    }
+                }
+            }
+            throw lastErr || new Error("No se pudo conectar con Gemini.");
+        }
+
+        function guardarGuiasIAEnNube() {
+            if (!auth.currentUser) return;
+            setDoc(doc(db, "usuarios", auth.currentUser.uid), { guiasTecnicasIA }, { merge: true })
+                .catch(e => console.error("Error guardando ficha IA:", e));
+        }
+
+        function listaPuntosHtml(val) {
+            if (Array.isArray(val) && val.length) {
+                return `<ul class="guia-lista-puntos">${val.map(x => `<li>${escaparHtml(x)}</li>`).join('')}</ul>`;
+            }
+            return `<span>${escaparHtml(val || '')}</span>`;
+        }
+
+        function renderizarPanelGuiaEjercicio(ejercicio) {
+            const clave = claveGuiaEjercicio(ejercicio.nombre);
+            const guiaIA = guiasTecnicasIA[clave];
+            const contBloques = document.getElementById('contenedorBloquesGuia');
+            const contImg = document.getElementById('contenedorImagenCustomGuia');
+            const btnYT = document.getElementById('btnVideoEjercicioYT');
+            const btnGen = document.getElementById('btnGenerarGuiaIA');
+            const lblSec = document.getElementById('uiGuiaSecundarios');
+
+            if (ejercicio.imagenCustom && ejercicio.imagenCustom.trim() !== "") {
+                contImg.innerHTML = `<img src="${escaparHtml(ejercicio.imagenCustom)}" alt="${escaparHtml(ejercicio.nombre)}" class="guia-img-custom">`;
+                contImg.classList.remove('oculto');
+            } else {
+                contImg.innerHTML = '';
+                contImg.classList.add('oculto');
+            }
+
+            if (guiaIA) {
+                document.getElementById('uiGuiaTempo').innerText = `⏱️ ${guiaIA.tempo || 'Controlado'}`;
+                document.getElementById('uiGuiaMusculo').innerText = `🎯 ${guiaIA.musculo_principal || ejercicio.tipo || 'General'}`;
+                document.getElementById('uiGuiaRir').innerText = `🔥 ${guiaIA.rir || 'RIR 1-2'}`;
+                lblSec.innerText = guiaIA.musculos_secundarios ? `Sinergistas: ${guiaIA.musculos_secundarios}` : '';
+
+                const queryVid = guiaIA.busqueda_video || `${ejercicio.nombre} técnica correcta`;
+                btnYT.href = `https://www.youtube.com/results?search_query=${encodeURIComponent(queryVid)}`;
+                btnGen.innerText = '🔄 Regenerar IA';
+
+                contBloques.innerHTML = `
+                    <div class="guia-item">
+                        <strong>📐 1. Preparación (Setup)</strong>
+                        ${listaPuntosHtml(guiaIA.setup)}
+                    </div>
+                    <div class="guia-item" style="border-left-color: var(--alerta);">
+                        <strong>⚡ 2. Ejecución Paso a Paso</strong>
+                        ${listaPuntosHtml(guiaIA.ejecucion)}
+                    </div>
+                    <div class="guia-item" style="border-left-color: var(--peligro);">
+                        <strong>⚠️ 3. Errores Comunes y Corrección</strong>
+                        ${listaPuntosHtml(guiaIA.errores_comunes)}
+                    </div>
+                    <div class="guia-item" style="border-left-color: var(--exito);">
+                        <strong>🎯 4. Sensación Objetivo</strong>
+                        <span>${escaparHtml(guiaIA.sensacion_objetivo || '')}</span>
+                    </div>
+                    <div class="guia-item" style="border-left-color: var(--cian);">
+                        <strong>🔁 5. Alternativas si hay Molestia</strong>
+                        ${listaPuntosHtml(guiaIA.variantes)}
+                    </div>
+                `;
+            } else {
+                const base = obtenerGuiaEIlustracionUnica(ejercicio);
+                document.getElementById('uiGuiaTempo').innerText = `⏱️ ${base.tempo}`;
+                document.getElementById('uiGuiaMusculo').innerText = `🎯 ${base.musculo}`;
+                document.getElementById('uiGuiaRir').innerText = `📋 Base local`;
+                lblSec.innerText = 'Tocá "✨ Ficha Pro IA" para generar la guía completa y guardarla en tu nube.';
+
+                btnYT.href = `https://www.youtube.com/results?search_query=${encodeURIComponent(ejercicio.nombre + ' técnica correcta')}`;
+                btnGen.innerText = '✨ Ficha Pro IA';
+
+                contBloques.innerHTML = `
+                    <div class="guia-item">
+                        <strong>📐 Postura y Posición Inicial</strong>
+                        <span>${escaparHtml(base.postura)}</span>
+                    </div>
+                    <div class="guia-item" style="border-left-color: var(--alerta);">
+                        <strong>✊ Agarre / Recorrido</strong>
+                        <span>${escaparHtml(base.agarre)}</span>
+                    </div>
+                    <div class="guia-item" style="border-left-color: var(--exito);">
+                        <strong>⚡ Clave Biomecánica</strong>
+                        <span>${escaparHtml(base.clave)}</span>
+                    </div>
+                `;
+            }
+        }
+
+        window.generarFichaTecnicaIA = async function(manual = true) {
+            const ejercicio = estadoActual.datosRutina?.ejercicios?.[estadoActual.ejercicioIndex];
+            if (!ejercicio) return;
+            const apiKey = localStorage.getItem(GEMINI_KEY_STORAGE);
+            if (!apiKey) {
+                if (manual) alert("Pegá tu API Key de Google AI Studio en 👤 Perfil → Coach IA (o en App Alimentación Pro).");
+                return;
+            }
+            if (generandoGuiaIA) return;
+
+            const estadoBox = document.getElementById('estadoGuiaIA');
+            generandoGuiaIA = true;
+            estadoBox.classList.remove('oculto');
+            estadoBox.innerText = `🤖 Generando ficha biomecánica pro para "${ejercicio.nombre}"...`;
+
+            const prompt = `Sos entrenador de fuerza, biomecánica y preparación física de fútbol en Argentina.
+Creá una ficha técnica completa, práctica y directa para este ejercicio:
+- Ejercicio: "${ejercicio.nombre}"
+- Tipo: "${ejercicio.tipo || 'general'}"
+- Prescripción actual: ${ejercicio.series} series x ${ejercicio.reps} (${ejercicio.peso} ${ejercicio.unidad || 'kg'})
+- Contexto: gimnasio en casa (barra, mancuernas, banco, polea) y cancha de césped 30x20m.
+
+Devolvé SOLO JSON válido con esta estructura exacta (textos claros y concisos para leer en celular entre series):
+{
+  "tempo": "Ej: 3-1-1-0 o ritmo/intensidad si es campo/cardio",
+  "rir": "Ej: RIR 1-2 o Zona/Esfuerzo",
+  "musculo_principal": "Nombre corto",
+  "musculos_secundarios": "Lista corta separada por comas",
+  "busqueda_video": "Término de búsqueda exacto para encontrar buena demostración en YouTube en español",
+  "setup": ["Paso corto 1 de postura/agarre/armado", "Paso corto 2"],
+  "ejecucion": ["Qué hacer en la fase excéntrica/inicio", "Qué hacer en la fase concéntrica/cierre"],
+  "errores_comunes": ["Error típico 1 y cómo corregirlo", "Error típico 2 y cómo corregirlo"],
+  "sensacion_objetivo": "Dónde sentir el estímulo y qué señal indica compensación",
+  "variantes": ["Alternativa 1 equivalente con equipo de casa/cancha", "Alternativa 2"]
+}`;
+
+            try {
+                const ficha = await llamarGeminiJSON(apiKey, prompt);
+                const clave = claveGuiaEjercicio(ejercicio.nombre);
+                guiasTecnicasIA[clave] = { ...ficha, actualizada: Date.now() };
+                guardarGuiasIAEnNube();
+
+                const ejActualEnPantalla = estadoActual.datosRutina?.ejercicios?.[estadoActual.ejercicioIndex];
+                if (ejActualEnPantalla && ejActualEnPantalla.nombre === ejercicio.nombre) {
+                    renderizarPanelGuiaEjercicio(ejercicio);
+                    estadoBox.classList.add('oculto');
+                }
+                mostrarToast("✨ Ficha Pro guardada en la nube");
+            } catch (err) {
+                const ejActualEnPantalla = estadoActual.datosRutina?.ejercicios?.[estadoActual.ejercicioIndex];
+                if (ejActualEnPantalla && ejActualEnPantalla.nombre === ejercicio.nombre) {
+                    estadoBox.innerHTML = `<span style="color:var(--peligro);">❌ Error IA: ${escaparHtml(err.message)}</span>`;
+                }
+            } finally {
+                generandoGuiaIA = false;
+            }
+        };
+
+        window.consultarCoachEjercicioIA = async function() {
+            const inp = document.getElementById('inputConsultaEj');
+            const respBox = document.getElementById('respuestaCoachEj');
+            const pregunta = inp.value.trim();
+            if (!pregunta) return;
+
+            const apiKey = localStorage.getItem(GEMINI_KEY_STORAGE);
+            if (!apiKey) return alert("Configurá tu API Key de Google AI Studio en 👤 Perfil → Coach IA.");
+
+            const ejercicio = estadoActual.datosRutina?.ejercicios?.[estadoActual.ejercicioIndex];
+            if (!ejercicio) return;
+            const repsAct = document.getElementById('uiRepsInput')?.value || ejercicio.reps;
+            const pesoAct = document.getElementById('uiPesoInput')?.value || ejercicio.peso;
+            const uniAct = document.getElementById('uiUnidadInput')?.value || ejercicio.unidad || 'kg';
+
+            respBox.classList.remove('oculto');
+            respBox.innerText = "🤖 Analizando tu consulta...";
+
+            const prompt = `Sos entrenador de fuerza y preparador físico en Argentina. El usuario está en medio de su entrenamiento y pregunta sobre este ejercicio:
+- Ejercicio: "${ejercicio.nombre}" (${ejercicio.tipo || 'general'})
+- Carga actual: ${ejercicio.series}x${repsAct} con ${pesoAct} ${uniAct}
+- Consulta del usuario: "${pregunta}"
+
+Respondé de forma directa, práctica y segura (si menciona dolor agudo/pinchazo, priorizá frenar o cambiar a variante segura). Devolvé SOLO JSON válido:
+{
+  "respuesta": "Explicación directa en 2 a 4 oraciones cortas",
+  "ajuste_inmediato": "Acción concreta en 1 línea para aplicar en la próxima serie"
+}`;
+
+            try {
+                const r = await llamarGeminiJSON(apiKey, prompt);
+                respBox.innerHTML = `
+                    <div>${escaparHtml(r.respuesta || '')}</div>
+                    ${r.ajuste_inmediato ? `<div style="margin-top:8px; padding-top:7px; border-top:1px dashed var(--glass-border); color:var(--exito); font-weight:700;">👉 Próxima serie: ${escaparHtml(r.ajuste_inmediato)}</div>` : ''}
+                `;
+                inp.value = '';
+            } catch (err) {
+                respBox.innerHTML = `<span style="color:var(--peligro);">❌ Error: ${escaparHtml(err.message)}</span>`;
+            }
+        };
+
         window.toggleGuiaTecnica = function() {
             vibrar('click');
             const panel = document.getElementById('panelGuiaEjercicio');
             const btn = document.getElementById('btnToggleGuia');
             panel.classList.toggle('oculto');
             btn.classList.toggle('activo');
+
+            if (!panel.classList.contains('oculto')) {
+                const ej = estadoActual.datosRutina?.ejercicios?.[estadoActual.ejercicioIndex];
+                if (ej) {
+                    renderizarPanelGuiaEjercicio(ej);
+                    const clave = claveGuiaEjercicio(ej.nombre);
+                    const tieneKey = !!localStorage.getItem(GEMINI_KEY_STORAGE);
+                    if (!guiasTecnicasIA[clave] && tieneKey && !generandoGuiaIA) {
+                        generarFichaTecnicaIA(false);
+                    }
+                }
+            }
+        };
+        // =========================================================================
+        // ADAPTADOR DE SESIÓN EN VIVO (VISTA PREVIA Y DURANTE EL ENTRENAMIENTO)
+        // =========================================================================
+        window.abrirModalAdaptarSesion = function(modo) {
+            const apiKey = localStorage.getItem(GEMINI_KEY_STORAGE);
+            if (!apiKey) {
+                alert("Configurá tu API Key de Google AI Studio en 👤 Perfil → Coach IA (o en App Alimentación Pro).");
+                return;
+            }
+            vibrar('click');
+            modoAdaptadorIA = modo;
+            const sub = document.getElementById('subtituloModalAdaptar');
+            if (modo === 'activo') {
+                const rest = Math.max(1, (estadoActual.datosRutina?.ejercicios?.length || 0) - estadoActual.ejercicioIndex);
+                sub.innerText = `Adaptará los ${rest} ejercicios restantes de esta sesión (desde el actual en adelante) sin perder lo que ya completaste ni tocar tu Plan Maestro.`;
+            } else {
+                sub.innerText = "Contale a Gemini qué imprevisto tenés hoy. Adapta la rutina solo para esta sesión sin modificar tu Plan Maestro.";
+            }
+            document.getElementById('inputMotivoAdaptar').value = '';
+            document.getElementById('estadoModalAdaptar').classList.add('oculto');
+            document.getElementById('modalAdaptarSesion').classList.remove('oculto');
+        };
+
+        window.cerrarModalAdaptarSesion = function() {
+            document.getElementById('modalAdaptarSesion').classList.add('oculto');
+        };
+
+        window.setMotivoAdaptar = function(texto) {
+            const inp = document.getElementById('inputMotivoAdaptar');
+            inp.value = texto;
+            inp.focus();
+        };
+
+        function sanitizarEjerciciosIA(lista) {
+            const unidadesValidas = ['kg', 'discos', 'seg', 'min', 'm', 'reps'];
+            const tiposValidos = ['compuesto', 'aislado', 'campo', 'movilidad'];
+            return (Array.isArray(lista) ? lista : []).filter(e => e && e.nombre).map(e => {
+                const uni = unidadesValidas.includes(e.unidad) ? e.unidad : 'kg';
+                const tip = tiposValidos.includes(e.tipo) ? e.tipo : 'compuesto';
+                const obj = {
+                    nombre: String(e.nombre).trim(),
+                    series: Math.max(1, Math.min(10, parseInt(e.series) || 3)),
+                    reps: Math.max(1, parseInt(e.reps) || 10),
+                    peso: Math.max(0, Number(e.peso) || 0),
+                    unidad: uni,
+                    descanso: Math.max(0, parseInt(e.descanso) || 60),
+                    descansoEjercicio: Math.max(0, parseInt(e.descansoEjercicio) || 90),
+                    tipo: tip
+                };
+                if (e.biserieRole === 'A' || e.biserieRole === 'B') obj.biserieRole = e.biserieRole;
+                if (e.pausaActiva && String(e.pausaActiva).trim()) obj.pausaActiva = String(e.pausaActiva).trim();
+                return obj;
+            });
+        }
+
+        window.ejecutarAdaptacionSesionIA = async function() {
+            const motivo = document.getElementById('inputMotivoAdaptar').value.trim();
+            if (!motivo) return alert("Describí el imprevisto, molestia o tiempo disponible.");
+            const apiKey = localStorage.getItem(GEMINI_KEY_STORAGE);
+            if (!apiKey) return alert("Configurá tu API Key en 👤 Perfil → Coach IA.");
+
+            const esActivo = modoAdaptadorIA === 'activo';
+            const rutinaBase = esActivo ? estadoActual.datosRutina : misRutinas[idRutinaEnVistaPrevia];
+            if (!rutinaBase) return;
+
+            const ejerciciosAEnviar = esActivo
+                ? rutinaBase.ejercicios.slice(estadoActual.ejercicioIndex)
+                : rutinaBase.ejercicios;
+
+            const estadoEl = document.getElementById('estadoModalAdaptar');
+            const btn = document.getElementById('btnEjecutarAdaptar');
+            estadoEl.classList.remove('oculto');
+            estadoEl.innerText = "🤖 Reorganizando tu sesión con Gemini...";
+            btn.disabled = true;
+
+            const catalogoStr = catalogoEjercicios.slice(0, 45).map(e => `${e.nombre} (${e.peso}${e.unidad})`).join(', ');
+            const prompt = `Sos preparador físico y entrenador de fuerza en Argentina.
+El atleta necesita adaptar ${esActivo ? 'los ejercicios RESTANTES de su sesión en curso' : 'su sesión de hoy'} por este motivo:
+"${motivo}"
+
+Sesión actual: "${rutinaBase.nombre}" (categoría: ${rutinaBase.categoria || 'fuerza'}).
+Equipamiento disponible en casa: barra, discos, mancuernas, banco regulable, polea alta/baja, rueda abdominal, banda elástica, pelota de fútbol. (Si llueve, NO incluir ejercicios de quinta/césped).
+Ejercicios a adaptar (JSON):
+${JSON.stringify(ejerciciosAEnviar)}
+
+Biblioteca habitual del usuario (preferí estos nombres y sus pesos de referencia si hacés reemplazos):
+${catalogoStr}
+
+Reglas:
+- Mantené los pesos/unidades realistas del usuario en los ejercicios que conserves.
+- Si hay dolor o molestia articular/muscular, reemplazá los ejercicios que carguen esa zona por variantes seguras.
+- Si el tiempo es corto, priorizá los ejercicios principales y recortá series/descansos de forma coherente.
+- Devolvé SOLO JSON válido con esta estructura exacta:
+{
+  "resumen_cambios": "Explicación clara en 1-2 frases de qué cambiaste y por qué",
+  "ejercicios": [
+    { "nombre": "string", "series": 3, "reps": 10, "peso": 30, "unidad": "kg|discos|seg|min|m|reps", "descanso": 90, "descansoEjercicio": 120, "tipo": "compuesto|aislado|campo|movilidad", "biserieRole": "" }
+  ]
+}`;
+
+            try {
+                const r = await llamarGeminiJSON(apiKey, prompt);
+                const nuevosEj = sanitizarEjerciciosIA(r?.ejercicios);
+                if (!nuevosEj.length) throw new Error("Gemini no devolvió ejercicios válidos.");
+
+                if (esActivo) {
+                    const completados = estadoActual.datosRutina.ejercicios.slice(0, estadoActual.ejercicioIndex);
+                    estadoActual.datosRutina.ejercicios = [...completados, ...nuevosEj];
+                    estadoActual.datosRutina.esAdaptadaIA = true;
+                    if (!estadoActual.datosRutina.nombre.includes("(Adaptada IA)")) {
+                        estadoActual.datosRutina.nombre += " (Adaptada IA)";
+                    }
+                    estadoActual.serieActual = 1;
+                    detenerTimerEjercicioActivo();
+                    guardarSesionEnLocalStorage();
+                    actualizarUIEjercicio();
+                    cerrarModalAdaptarSesion();
+                    mostrarToast("✨ Sesión en vivo adaptada");
+                    if (r.resumen_cambios) alert(`✨ Sesión adaptada:\n\n${r.resumen_cambios}`);
+                } else {
+                    const copia = JSON.parse(JSON.stringify(rutinaBase));
+                    copia.nombre = `${rutinaBase.nombre} (Adaptada IA)`;
+                    copia.ejercicios = nuevosEj;
+                    copia.esAdaptadaIA = true;
+                    copia.resumenAdaptacion = r.resumen_cambios || "Sesión adaptada para hoy.";
+                    rutinaAdaptadaTemporal = copia;
+
+                    renderizarListaVistaPrevia(rutinaAdaptadaTemporal);
+                    document.getElementById('txtBannerAdaptadaPrevia').innerText = `✨ ${copia.resumenAdaptacion}`;
+                    document.getElementById('bannerRutinaAdaptadaPrevia').classList.remove('oculto');
+                    cerrarModalAdaptarSesion();
+                    mostrarToast("✨ Vista previa adaptada");
+                }
+            } catch (err) {
+                estadoEl.innerHTML = `<span style="color:var(--peligro);">❌ Error: ${escaparHtml(err.message)}</span>`;
+            } finally {
+                btn.disabled = false;
+            }
+        };
+
+        window.restaurarPreviaOriginal = function() {
+            rutinaAdaptadaTemporal = null;
+            document.getElementById('bannerRutinaAdaptadaPrevia').classList.add('oculto');
+            if (idRutinaEnVistaPrevia && misRutinas[idRutinaEnVistaPrevia]) {
+                renderizarListaVistaPrevia(misRutinas[idRutinaEnVistaPrevia]);
+                mostrarToast("↺ Rutina original restaurada");
+            }
+        };
+
+        // =========================================================================
+        // COACH SEMANAL INTELIGENTE (CRUCE FUERZA + FATIGA + NUTRICIÓN)
+        // =========================================================================
+        function renderizarCoachSemanal() {
+            const cont = document.getElementById('contenedorCoachSemanalIA');
+            const lblFecha = document.getElementById('fechaUltimoCoachIA');
+            if (!cont) return;
+            if (!ultimoAnalisisCoachIA) {
+                cont.classList.add('oculto');
+                if (lblFecha) lblFecha.innerText = '';
+                return;
+            }
+            const a = ultimoAnalisisCoachIA;
+            if (lblFecha && a.fecha) {
+                lblFecha.innerText = new Date(a.fecha).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' });
+            }
+            const nivel = ['verde', 'amarillo', 'rojo'].includes(a.nivel_alerta_snc) ? a.nivel_alerta_snc : 'verde';
+            const textoNivel = nivel === 'rojo' ? '🔴 Alerta SNC / Descarga' : (nivel === 'amarillo' ? '🟡 Fatiga Moderada' : '🟢 SNC Óptimo');
+
+            cont.innerHTML = `
+                <span class="coach-snc-pill ${nivel}">${textoNivel}</span>
+                <p style="font-size:13px; color:var(--texto); margin:0 0 12px 0; line-height:1.45;">${escaparHtml(a.estado_general || '')}</p>
+                <div class="guia-grid">
+                    <div class="guia-item" style="border-left-color: var(--alerta);">
+                        <strong>🧠 Fatiga y Sistema Nervioso (SNC)</strong>
+                        <span>${escaparHtml(a.diagnostico_snc || '')}</span>
+                    </div>
+                    <div class="guia-item" style="border-left-color: var(--primario);">
+                        <strong>📈 Sobrecarga y Estancamientos</strong>
+                        ${listaPuntosHtml(a.progresion_cargas)}
+                    </div>
+                    <div class="guia-item" style="border-left-color: var(--exito);">
+                        <strong>🥗 Cruce con Alimentación e Hidratación</strong>
+                        <span>${escaparHtml(a.cruce_nutricion || '')}</span>
+                    </div>
+                    <div class="guia-item" style="border-left-color: var(--cian);">
+                        <strong>🎯 Foco para la Próxima Semana</strong>
+                        ${listaPuntosHtml(a.plan_proxima_semana)}
+                    </div>
+                </div>
+            `;
+            cont.classList.remove('oculto');
+        }
+
+        window.analizarSemanaCoachIA = async function() {
+            const apiKey = localStorage.getItem(GEMINI_KEY_STORAGE);
+            if (!apiKey) return alert("Configurá tu API Key de Google AI Studio abajo en esta misma pestaña (🤖 Coach IA).");
+            if (!auth.currentUser) return;
+
+            const estadoEl = document.getElementById('estadoCoachSemanalIA');
+            const btn = document.getElementById('btnAnalizarSemanaIA');
+            estadoEl.classList.remove('oculto');
+            estadoEl.innerText = "🤖 Leyendo historial de fuerza, fatiga y nutrición...";
+            btn.disabled = true;
+
+            try {
+                const hace14d = Date.now() - (14 * 86400000);
+                const hace30d = Date.now() - (30 * 86400000);
+
+                const sesiones14d = historialSesionesGlobal
+                    .filter(s => s.fecha >= hace14d)
+                    .slice(0, 20)
+                    .map(s => ({
+                        fecha: new Date(s.fecha).toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric', month: 'numeric' }),
+                        rutina: s.rutina,
+                        cat: s.categoria || 'fuerza',
+                        min: Math.round(s.duracionMinutos || 0),
+                        volKg: s.volumen || 0,
+                        kcal: s.calorias || 0,
+                        fatiga: s.fatiga || '',
+                        notas: s.notas || '',
+                        metrica: s.metricaExtra || ''
+                    }));
+
+                // Historial compacto de 1RM por ejercicio (últimos 30 días) para detectar estancamientos
+                const mapaEj = {};
+                [...historialSesionesGlobal].filter(s => s.fecha >= hace30d).reverse().forEach(s => {
+                    (s.ejerciciosDetalle || []).forEach(ej => {
+                        if (!ej.nombre || !ej.rmEstimado) return;
+                        if (!mapaEj[ej.nombre]) mapaEj[ej.nombre] = [];
+                        mapaEj[ej.nombre].push(`${ej.peso}${ej.unidad}x${ej.reps} (1RM:${ej.rmEstimado})`);
+                    });
+                });
+                const progresionEj = Object.entries(mapaEj)
+                    .filter(([, arr]) => arr.length >= 2)
+                    .slice(0, 18)
+                    .map(([nom, arr]) => `${nom}: ${arr.slice(-4).join(' -> ')}`);
+
+                // Lectura cruzada de App Alimentación Pro
+                let resumenNutricion = "Sin datos cargados todavía en App Alimentación Pro.";
+                try {
+                    const snapMacros = await getDoc(doc(db, "usuarios", auth.currentUser.uid, "macros_app", "datos_maestros"));
+                    if (snapMacros.exists()) {
+                        const dm = snapMacros.data();
+                        const diasNut = (Array.isArray(dm.historialDiario) ? dm.historialDiario : [])
+                            .sort((a, b) => a.fecha - b.fecha)
+                            .slice(-10)
+                            .map(d => ({
+                                fecha: new Date(d.fecha).toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric' }),
+                                kcal: d.kcal,
+                                metaKcal: d.metaKcal,
+                                mant: d.mantenimiento || null,
+                                prot: d.prot,
+                                carb: d.carb,
+                                gras: d.gras,
+                                aguaL: d.aguaMl ? +(d.aguaMl / 1000).toFixed(1) : null,
+                                creatina: !!d.creatina
+                            }));
+                        resumenNutricion = JSON.stringify({
+                            estrategia: dm.estrategiaActual || '',
+                            diasCerrados: diasNut
+                        });
+                    }
+                } catch (e) { console.warn("Lectura cruzada macros:", e); }
+
+                const pesosRecientes = [...historialPesoGlobal]
+                    .sort((a, b) => a.fecha - b.fecha)
+                    .slice(-6)
+                    .map(p => `${new Date(p.fecha).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric' })}: ${p.peso}kg`);
+
+                const prompt = `Sos Head Coach de preparación física de fútbol, fuerza y nutrición deportiva en Argentina.
+Analizá los datos reales del atleta (peso actual ${pesoCorporalUsuario} kg, dobles turnos de fuerza + campo/ciclismo):
+
+1) Sesiones últimos 14 días:
+${JSON.stringify(sesiones14d)}
+
+2) Evolución de cargas por ejercicio (últimos 30 días):
+${progresionEj.length ? progresionEj.join('\n') : 'Aún con pocos registros repetidos.'}
+
+3) Peso corporal reciente:
+${pesosRecientes.join(' | ') || 'Sin registros'}
+
+4) Datos de App Alimentación Pro (últimos días cerrados):
+${resumenNutricion}
+
+Devolvé SOLO JSON válido, concreto y accionable (sin relleno genérico, usando números y nombres reales de sus ejercicios):
+{
+  "estado_general": "Resumen directo en 2 líneas",
+  "nivel_alerta_snc": "verde | amarillo | rojo",
+  "diagnostico_snc": "Análisis de fatiga/SNC, constancia y señales de sobrecarga o descarga",
+  "progresion_cargas": ["Recomendación puntual 1 con ejercicio y salto exacto de kg o reps", "Recomendación puntual 2"],
+  "cruce_nutricion": "Relación entre su déficit/proteína/hidratación y su rendimiento o fatiga (o qué registrar si faltan días)",
+  "plan_proxima_semana": ["Acción concreta 1", "Acción concreta 2", "Acción concreta 3"]
+}`;
+
+                const analisis = await llamarGeminiJSON(apiKey, prompt);
+                ultimoAnalisisCoachIA = { ...analisis, fecha: Date.now() };
+                renderizarCoachSemanal();
+                setDoc(doc(db, "usuarios", auth.currentUser.uid), { ultimoAnalisisCoachIA }, { merge: true }).catch(() => {});
+                estadoEl.classList.add('oculto');
+                mostrarToast("🧠 Análisis semanal listo");
+            } catch (err) {
+                estadoEl.innerHTML = `<span style="color:var(--peligro);">❌ Error: ${escaparHtml(err.message)}</span>`;
+            } finally {
+                btn.disabled = false;
+            }
         };
 
         // =========================================================================
@@ -2778,6 +3562,7 @@ const CODIGOS_MD_DEFAULT = {
             }
             reiniciarCronometroHIIT();
             verificarSesionGuardadaAlIniciar();
+            cargarConfigIAGym();
         });
 
         function vibrar(tipo) {
@@ -2969,6 +3754,13 @@ const CODIGOS_MD_DEFAULT = {
                             guardarRutinasEnNube();
                         }
 
+                        if (data.guiasTecnicasIA && typeof data.guiasTecnicasIA === 'object') {
+                            guiasTecnicasIA = data.guiasTecnicasIA;
+                        }
+                        if (data.ultimoAnalisisCoachIA && typeof data.ultimoAnalisisCoachIA === 'object') {
+                       ultimoAnalisisCoachIA = data.ultimoAnalisisCoachIA;
+                       renderizarCoachSemanal();
+                        }
                         if(data.pesoCorporal) {
                             pesoCorporalUsuario = data.pesoCorporal;
                             document.getElementById('inputPesoCorporal').value = pesoCorporalUsuario;
@@ -3756,16 +4548,7 @@ const CODIGOS_MD_DEFAULT = {
                 </div>`;
         }
 
-        window.abrirVistaPreviaRutina = function(idRutina) {
-            if (!idRutina || !misRutinas[idRutina]) return;
-            if (misRutinas[idRutina].ejercicios.length === 0) {
-                alert("Esta rutina no tiene ejercicios cargados. Agregalos desde la pestaña Editor.");
-                return;
-            }
-            vibrar('click');
-            idRutinaEnVistaPrevia = idRutina;
-            const rutina = misRutinas[idRutina];
-
+        function renderizarListaVistaPrevia(rutina) {
             document.getElementById('previaTituloRutina').innerText = rutina.nombre;
             document.getElementById('previaSubtituloInfo').innerText = rutina.infoExtra || "Revisá la lista de ejercicios, cargas y descansos antes de comenzar.";
             document.getElementById('previaCantidadEjercicios').innerText = `${rutina.ejercicios.length} ejercicios`;
@@ -3786,7 +4569,7 @@ const CODIGOS_MD_DEFAULT = {
                     <div class="previa-lista-item ${esBiserie ? 'biserie-item' : ''}">
                         <div class="previa-num">${idx + 1}</div>
                         <div class="previa-info">
-                            <strong>${ej.nombre}</strong>
+                            <strong>${escaparHtml(ej.nombre)}</strong>
                             <div class="previa-tags">
                                 <span class="previa-tag" style="color:white; font-weight:700;">${ej.series} series × ${ej.reps}</span>
                                 <span class="previa-tag" style="color:var(--cian);">Meta: ${cargaTexto}</span>
@@ -3797,6 +4580,19 @@ const CODIGOS_MD_DEFAULT = {
                     </div>
                 `;
             });
+        }
+
+        window.abrirVistaPreviaRutina = function(idRutina) {
+            if (!idRutina || !misRutinas[idRutina]) return;
+            if (misRutinas[idRutina].ejercicios.length === 0) {
+                alert("Esta rutina no tiene ejercicios cargados. Agregalos desde la pestaña Editor.");
+                return;
+            }
+            vibrar('click');
+            idRutinaEnVistaPrevia = idRutina;
+            rutinaAdaptadaTemporal = null;
+            document.getElementById('bannerRutinaAdaptadaPrevia')?.classList.add('oculto');
+            renderizarListaVistaPrevia(misRutinas[idRutina]);
 
             document.getElementById('vistaSeleccion').classList.add('oculto');
             document.getElementById('vistaPreviaRutina').classList.remove('oculto');
@@ -3805,14 +4601,18 @@ const CODIGOS_MD_DEFAULT = {
 
         window.cerrarVistaPrevia = function() {
             vibrar('click');
+            rutinaAdaptadaTemporal = null;
+            document.getElementById('bannerRutinaAdaptadaPrevia')?.classList.add('oculto');
             document.getElementById('vistaPreviaRutina').classList.add('oculto');
             document.getElementById('vistaSeleccion').classList.remove('oculto');
         };
 
         window.confirmarEIniciarRutina = function() {
             if (!idRutinaEnVistaPrevia) return;
+            const override = rutinaAdaptadaTemporal;
+            rutinaAdaptadaTemporal = null;
             document.getElementById('vistaPreviaRutina').classList.add('oculto');
-            iniciarRutina(idRutinaEnVistaPrevia);
+            iniciarRutina(idRutinaEnVistaPrevia, override);
         };
 
         window.cambiarVistaPrincipal = function(vista) {
@@ -3854,12 +4654,12 @@ const CODIGOS_MD_DEFAULT = {
             window.scrollTo({ top: 0, behavior: 'smooth' });
         };
 
-        window.iniciarRutina = async function(idRutina) {
+        window.iniciarRutina = async function(idRutina, rutinaOverride = null) {
             estadoActual = {
                 activa: true,
                 enDescanso: false,
                 idRutina: idRutina,
-                datosRutina: JSON.parse(JSON.stringify(misRutinas[idRutina])),
+                datosRutina: JSON.parse(JSON.stringify(rutinaOverride || misRutinas[idRutina])),
                 ejercicioIndex: 0,
                 serieActual: 1,
                 horaInicio: Date.now(),
@@ -3919,21 +4719,14 @@ const CODIGOS_MD_DEFAULT = {
             document.getElementById('uiUnidadInput').value = ejercicio.unidad || 'kg';
             document.getElementById('uiRirInput').value = "efectiva";
 
-            // Poblar información única e ilustración estática del ejercicio
-            const guia = obtenerGuiaEIlustracionUnica(ejercicio);
-            document.getElementById('uiGuiaTempo').innerText = guia.tempo;
-            document.getElementById('uiGuiaMusculo').innerText = guia.musculo;
-            document.getElementById('uiGuiaPostura').innerText = guia.postura;
-            document.getElementById('lblTituloPosturaGuia').innerText = guia.postura.startsWith("ARMADO DE CONOS") ? "📍 Armado de Conos y Posición Inicial" : "📐 Postura y Posición Inicial";
-            document.getElementById('uiGuiaAgarre').innerText = guia.agarre;
-            document.getElementById('uiGuiaClave').innerText = guia.clave;
-
-            const contImg = document.getElementById('contenedorIlustracionEstatica');
-            if (ejercicio.imagenCustom && ejercicio.imagenCustom.trim() !== "") {
-                contImg.innerHTML = `<img src="${ejercicio.imagenCustom}" alt="${ejercicio.nombre}">`;
-            } else {
-                contImg.innerHTML = guia.svg;
-            }
+            // Sincronizar panel de Información Pro del ejercicio y limpiar consultas previas
+            document.getElementById('panelGuiaEjercicio').classList.add('oculto');
+            document.getElementById('btnToggleGuia').classList.remove('activo');
+            document.getElementById('estadoGuiaIA').classList.add('oculto');
+            document.getElementById('inputConsultaEj').value = '';
+            document.getElementById('respuestaCoachEj').classList.add('oculto');
+            document.getElementById('respuestaCoachEj').innerHTML = '';
+            renderizarPanelGuiaEjercicio(ejercicio);
 
             // Verificar si corresponde mostrar el cronómetro de cuenta regresiva del ejercicio (min / seg)
             verificarSiEsEjercicioPorTiempo();
@@ -4014,8 +4807,12 @@ const CODIGOS_MD_DEFAULT = {
 
                 // Solo actualiza la meta maestra si superaste peso/reps o cambiaste unidad (no pisa la meta por fatiga)
                 const rutOriginal = misRutinas[estadoActual.idRutina];
-                if (rutOriginal && rutOriginal.ejercicios[idxActual]) {
-                    const ejOrig = rutOriginal.ejercicios[idxActual];
+                const ejOrig = rutOriginal
+                    ? (estadoActual.datosRutina.esAdaptadaIA
+                        ? rutOriginal.ejercicios.find(e => e.nombre.trim().toLowerCase() === ejercicio.nombre.trim().toLowerCase())
+                        : rutOriginal.ejercicios[idxActual])
+                    : null;
+                if (ejOrig) {
                     const cambioUnidad = unidadUsada !== (ejOrig.unidad || 'kg');
                     const subioPeso = pesoUsado > ejOrig.peso;
                     const subioRepsMismoPeso = (pesoUsado === ejOrig.peso) && (repsHechas > ejOrig.reps);
@@ -4035,6 +4832,10 @@ const CODIGOS_MD_DEFAULT = {
                         // Si hoy bajaste el peso, se recuerda solo para el resto de esta sesión sin modificar tu plan maestro
                         ejercicio.peso = pesoUsado;
                     }
+                } else {
+                    // Ejercicio nuevo sugerido por el Adaptador IA: recuerda peso y unidad en el resto de las series de hoy
+                    ejercicio.peso = pesoUsado;
+                    ejercicio.unidad = unidadUsada;
                 }
             }
 
